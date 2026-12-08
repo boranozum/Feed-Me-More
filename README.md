@@ -66,13 +66,18 @@ Bedrock çağrısı için lokal AWS kimlik bilgileri ve Claude Haiku 5.5 model e
    ```
    Çıktıdaki `DeployRoleArn` değerini repo'da `AWS_DEPLOY_ROLE_ARN` secret'ı olarak kaydet.
    Alarm ve bütçe e-postaları için `ALERT_EMAIL` repository variable'ını tanımla.
+   Role yalnızca `production` environment'ındaki job'lara güvenir: environment'ı oluştur ve
+   "Deployment branches" ayarını yalnızca `main` yap.
+   ```bash
+   gh api -X PUT repos/<owner>/<repo>/environments/production
+   ```
 5. **Deploy:** `main`'e push → `Deploy` workflow'u `cdk deploy FeedMeMoreStack` çalıştırır.
 
 ### Notlar
 
-- Lambda `reservedConcurrency: 1` ile tek writer garantisi verir. Yeni AWS hesaplarında
-  concurrency kotası düşük olduğu için reserve edilemezse `infra/cdk.json`'da
-  `"reservedConcurrency": 0` yap; S3 conditional write (`If-Match`) ikinci koruma olarak kalır.
+- `infra/cdk.json`'da `"reservedConcurrency": 0` (reserve yok) ile başlıyor, çünkü yeni AWS
+  hesaplarında concurrency kotası (10) reserve etmeye izin vermiyor. Tek writer garantisini
+  S3 conditional write (`If-Match`) veriyor; kota yükseltildiğinde `1` yapmak ikinci koruma ekler.
 - `daily` job idempotent: bugünün bülteni gönderildiyse retry'lar atlanır.
 - `healthcheck` 08:30'da çalışır; bugünün başarılı run'ı yoksa admin chat'e uyarı atar.
 

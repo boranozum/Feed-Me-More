@@ -49,7 +49,7 @@ Every stage writes a debug/tuning artifact through `store.save_artifact(day, nam
 
 **Store** (`store/`): one SQLite schema (`store/db.py`, `Queries`) with two backends picked by `FMM_STORE_BACKEND`:
 - `local`: a file on disk; artifacts go to `data/runs/`.
-- `s3`: downloads the SQLite file to `/tmp`, runs, then uploads with `If-Match: <ETag>` (or `If-None-Match: *` on the first write). A conflict raises `ConcurrentWriteError`. Single-writer safety comes from Lambda `reservedConcurrency: 1`, with the conditional write as a second guard. `session(write=False)` skips the upload.
+- `s3`: downloads the SQLite file to `/tmp`, runs, then uploads with `If-Match: <ETag>` (or `If-None-Match: *` on the first write). A conflict raises `ConcurrentWriteError`. Single-writer safety comes from this conditional write; `reservedConcurrency` in `infra/cdk.json` is 0 (new-account quota), and setting it to 1 adds a second guard. `session(write=False)` skips the upload.
 
 **Config**: `Settings.from_env()` reads runtime settings from `FMM_*` env vars. `AppConfig` loads the repo's `config/` directory (`FMM_CONFIG_DIR` overrides it; the Docker image copies it in):
 - `sources.yaml`: only sources with `enabled: true` are fetched. `verified: false` marks a guessed URL that is still to be validated with `check-sources --all`. `role: text|signal`, `owner` (one owner's outlets count once for gündem), `counts_for_gundem: false` for aggregators like HN.

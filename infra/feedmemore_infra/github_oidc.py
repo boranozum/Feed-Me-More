@@ -2,8 +2,14 @@
 
     cdk deploy GithubOidcStack
 
-Role yalnızca bu repo'nun main branch'inden assume edilebilir ve yalnızca CDK bootstrap
-role'lerini (cdk-*) assume edebilir; asıl yetkiler CloudFormation tarafında kalır.
+Role yalnızca bu repo'nun `production` environment'ındaki job'lardan assume edilebilir ve
+yalnızca CDK bootstrap role'lerini (cdk-*) assume edebilir; asıl yetkiler CloudFormation
+tarafında kalır.
+
+Job'da `environment:` tanımlıysa GitHub OIDC token'ının `sub` claim'i branch yerine
+environment'ı taşır (`repo:<repo>:environment:<env>`). Deploy workflow'u `production`
+environment'ını kullandığı için trust policy de ona göre; environment'ın "Deployment branches"
+ayarı yalnızca `main` olmalı.
 """
 
 from __future__ import annotations
@@ -17,11 +23,17 @@ GITHUB_OIDC_URL = "https://token.actions.githubusercontent.com"
 
 class GithubOidcStack(Stack):
     def __init__(
-        self, scope: Construct, construct_id: str, *, repo: str, branch: str = "main", **kwargs
+        self,
+        scope: Construct,
+        construct_id: str,
+        *,
+        repo: str,
+        environment: str = "production",
+        **kwargs,
     ):
         super().__init__(scope, construct_id, **kwargs)
 
-        subject = f"repo:{repo}:ref:refs/heads/{branch}"
+        subject = f"repo:{repo}:environment:{environment}"
         provider = iam.OpenIdConnectProvider(
             self, "GithubProvider", url=GITHUB_OIDC_URL, client_ids=["sts.amazonaws.com"]
         )
