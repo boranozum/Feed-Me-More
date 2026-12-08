@@ -1,0 +1,13 @@
+{
+  "app": "python3 app.py",
+  "context": {
+    "region": "eu-central-1",
+    "githubRepo": "boranozum/Feed-Me-More",
+    "secretsParameter": "/feedmemore/secrets",
+    "bedrockModelId": "global.anthropic.claude-haiku-5-5",
+    "dailyCron": "cron(30 7 * * ? *)",
+    "healthcheckCron": "cron(30 8 * * ? *)",
+    "reservedConcurrency": 1,
+    "budgetUsd": 5
+  }
+}

@@ -1,0 +1,22 @@
+# Ranking rubric'in kod tarafı (claude/siralama-rubrigi.md).
+# Threshold ve kotalar ilk günlerin runs/ arşivine bakılarak tune'lanacak.
+
+weights:
+  etki: 3
+  yenilik: 2
+  somutluk: 1
+
+# etki = max(sektörel, kişisel) + etki_min_bonus * min(sektörel, kişisel)
+etki_min_bonus: 0.25
+
+# Olayı yazan bağımsız yayın sayısı -> gündem puanı
+gundem_buckets:
+  - min_sources: 4
+    value: 2
+  - min_sources: 2
+    value: 1
+
+threshold: 12          # placeholder; tune edilecek
+max_items: 7
+per_category_quota: 2  # alt_konu başına bülten başına en fazla
+hype_quota: null       # null = kota yok; tune edilecek

@@ -1,0 +1,45 @@
+# Konu kapsamı (claude/konu-kapsami.md). alt_konu kapalı listedir.
+
+core:
+  - id: ai_llm
+    name: AI & LLM
+    description: Modeller, agent'lar, AI tooling
+  - id: dev_tools
+    name: Developer tools & languages
+    description: Python ekosistemi, framework'ler, AI coding tool'ları
+  - id: databases
+    name: Databases & data infrastructure
+    description: Veritabanları ve veri altyapısı
+  - id: cloud_infra
+    name: Cloud & infrastructure
+    description: Container'lar, orchestration, cloud provider değişiklikleri
+  - id: security
+    name: Security
+    description: Vulnerability'ler, breach'ler, supply chain (vulnerability her zaman buraya)
+  - id: open_source
+    name: Open source & licensing
+    description: Açık kaynak projeler, lisans değişiklikleri
+  - id: self_hosting
+    name: Self-hosting & home lab
+    description: Self-hosted uygulamalar, home lab
+  - id: big_tech_reg
+    name: Big Tech & regülasyon
+    description: Şirket hamleleri, M&A, AI regülasyonları
+  - id: user_behavior
+    name: Tech & user behavior
+    description: >-
+      Yalnızca: teknoloji kullanımına dair yeni araştırma/anket verisi; dark pattern ve
+      manipülatif tasarıma karşı yaptırım/regülasyon; kullanıcı davranışına dayanan büyük
+      platform kararları. Yeni veri içermeyen yorum/deneme ve pop-psychology girmez.
+
+# Yalnızca sektörel etki 3 ise bültene girer
+edge:
+  - gaming
+  - crypto
+  - fintech
+  - mobile_dev
+  - frontend_dev
+  - hardware_chips
+  - consumer_tech
+  - science_space
+  - startup_funding

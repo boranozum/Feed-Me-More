@@ -1,0 +1,168 @@
+"""Job'lar: `daily` (haber pipeline'ı) ve `healthcheck` (dead man's switch)."""
+
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import httpx
+
+from feedmemore import discovery
+from feedmemore.config import AppConfig, Settings, load_secrets
+from feedmemore.delivery.telegram import TelegramClient, render_sections, split_messages
+from feedmemore.llm import BedrockClient, LLMClient
+from feedmemore.models import Article, Bulletin, ScoredEvent
+from feedmemore.pipeline.fulltext import fetch_fulltext
+from feedmemore.pipeline.prefilter import prefilter
+from feedmemore.pipeline.ranking import rank
+from feedmemore.pipeline.scoring import score_and_select
+from feedmemore.pipeline.summarize import summarize
+from feedmemore.sources import USER_AGENT, fetch_all
+from feedmemore.store import open_store
+
+log = logging.getLogger(__name__)
+
+
+def _dump(obj) -> str:
+    return json.dumps(obj, ensure_ascii=False, indent=2, default=str)
+
+
+def _pick_text_article(event: ScoredEvent, articles: dict[str, Article]) -> Article | None:
+    """Full-text için makale: modelin seçtiği en iyi kaynak (role=text ise),
+    yoksa ilk text makale."""
+    best = articles.get(event.best_source or "")
+    if best and best.role == "text":
+        return best
+    for aid in event.article_ids:
+        a = articles.get(aid)
+        if a and a.role == "text":
+            return a
+    return articles.get(event.article_ids[0]) if event.article_ids else None
+
+
+def run_daily(
+    settings: Settings, now: datetime | None = None, llm: LLMClient | None = None
+) -> dict:
+    tz = ZoneInfo(settings.timezone)
+    now = now or datetime.now(tz)
+    day = now.date().isoformat()
+    cfg = AppConfig(settings.config_dir)
+    store = open_store(settings)
+    secrets = load_secrets(settings)
+    llm = llm or BedrockClient(settings.bedrock_model_id, settings.bedrock_region)
+    sources_by_id = {s["id"]: s for s in cfg.sources}
+
+    # Idempotency: scheduler/Lambda retry'ı bugünün bültenini ikinci kez göndermesin.
+    with store.session(write=False) as q:
+        if q.run_status(day, "daily") == "success":
+            log.info("%s bülteni zaten gönderilmiş, atlanıyor", day)
+            return {"day": day, "skipped": True}
+
+    with store.session() as q:
+        fetched = fetch_all(cfg.sources)
+        store.save_artifact(
+            day, "fetch.json", _dump({"per_source": fetched.per_source, "errors": fetched.errors})
+        )
+
+        known = q.known_urls(a.url for a in fetched.articles)
+        candidates = prefilter(fetched.articles, cfg.sources, known, now)
+        store.save_artifact(day, "candidates.json", _dump([a.to_dict() for a in candidates]))
+        articles = {a.id: a for a in candidates}
+
+        selected: list[ScoredEvent] = []
+        if candidates:
+            events, raw_ranking = rank(
+                llm, candidates, cfg.profile, cfg.taxonomy, q.recent_stories()
+            )
+            store.save_artifact(day, "ranking_raw.json", _dump(raw_ranking))
+            selected, all_events = score_and_select(
+                events, articles, sources_by_id, cfg.scoring, cfg.edge_ids, set(cfg.category_ids)
+            )
+            store.save_artifact(day, "ranking.json", _dump([e.to_dict() for e in all_events]))
+
+        items = []
+        if selected:
+            texts, urls = {}, {}
+            with httpx.Client(
+                timeout=20, headers={"User-Agent": USER_AGENT}, follow_redirects=True
+            ) as http:
+                for i, e in enumerate(selected, start=1):
+                    key = f"e{i}"
+                    art = _pick_text_article(e, articles)
+                    urls[key] = art.url if art else ""
+                    body = fetch_fulltext(http, art.url) if art and art.role == "text" else None
+                    texts[key] = body or (art.description if art else "") or e.gerekce
+            items, raw_summary = summarize(llm, selected, texts, urls)
+            store.save_artifact(day, "summary.json", _dump(raw_summary))
+
+        discovery.collect_daily(q, day, secrets.github_token)
+        tools = (
+            discovery.weekly_tools(q, day) if now.weekday() == settings.discovery_weekday else []
+        )
+
+        bulletin = Bulletin(date=now.strftime("%d.%m.%Y"), items=items, tools=tools)
+        messages = split_messages(render_sections(bulletin))
+        store.save_artifact(day, "message.html", "\n\n---\n\n".join(messages))
+
+        if settings.dry_run:
+            log.info("dry run: %d mesaj gönderilmedi", len(messages))
+        else:
+            tg = TelegramClient(secrets.telegram_bot_token)
+            for m in messages:
+                tg.send(secrets.telegram_bulletin_chat_id, m)
+
+        sent_titles = {i.title for i in items}
+        for e in selected:
+            if e.title not in sent_titles:
+                continue  # summarization'da drop edilenler gönderilmiş sayılmaz
+            q.mark_urls_sent(articles[a].url for a in e.article_ids if a in articles)
+            q.upsert_story(e.devam_eden_hikaye or f"{day}-{e.title[:40]}", e.title, e.alt_konu)
+
+        usage = getattr(llm, "usage", None)
+        summary = {
+            "fetched": len(fetched.articles),
+            "candidates": len(candidates),
+            "selected": len(selected),
+            "sent_items": len(items),
+            "tools": len(tools),
+            "messages": len(messages),
+            "dry_run": settings.dry_run,
+            "llm_usage": vars(usage) if usage else None,
+            "source_errors": fetched.errors,
+        }
+        q.record_run(day, "daily", "success", summary)
+    return summary
+
+
+def run_healthcheck(settings: Settings, now: datetime | None = None) -> dict:
+    tz = ZoneInfo(settings.timezone)
+    day = (now or datetime.now(tz)).date().isoformat()
+    store = open_store(settings)
+    with store.session(write=False) as q:
+        status = q.run_status(day, "daily")
+    ok = status == "success"
+    if not ok and not settings.dry_run:
+        secrets = load_secrets(settings)
+        TelegramClient(secrets.telegram_bot_token).send(
+            secrets.telegram_admin_chat_id,
+            f"⚠️ Feed Me More: {day} bülteni gönderilmemiş görünüyor "
+            f"(durum: {status or 'kayıt yok'}). "
+            "CloudWatch log'larına bakmak gerekiyor.",
+        )
+    return {"day": day, "daily_status": status, "ok": ok}
+
+
+def notify_failure(settings: Settings, job: str, error: Exception) -> None:
+    """Hata anında admin chat'e kısa uyarı. Kendisi hata verirse sessizce log'lar."""
+    if settings.dry_run:
+        return
+    try:
+        secrets = load_secrets(settings)
+        TelegramClient(secrets.telegram_bot_token).send(
+            secrets.telegram_admin_chat_id,
+            f"❌ Feed Me More `{job}` job'ı başarısız: {type(error).__name__}: {str(error)[:300]}",
+        )
+    except Exception:
+        log.exception("hata bildirimi gönderilemedi")
