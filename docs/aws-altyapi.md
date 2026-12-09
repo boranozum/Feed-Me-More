@@ -16,8 +16,10 @@ Mimari: `mimari.md` · Diyagram: https://claude.ai/artifact/5KnyLA2YTJ4cpJ1w2n74
 | IaC | AWS CDK (Python) |
 
 ## Uygulama durumu (9 Aralık)
-- Bütün iş `feat/initial-skeleton` branch'inde (5 commit), push edilmedi. `main`'e merge deploy'u tetikler.
-- Henüz uygulanmadı: `healthcheck` job'ı ve schedule'ı, Lambda `Errors` alarmı → SNS e-posta. İkisi de merge'den önce yapılacak.
+- Bütün iş `feat/initial-skeleton` branch'inde (`main`'in 8 commit önünde; son 5'i push edilmedi). `main`'e merge deploy'u tetikler.
+- `healthcheck` job'ı ve 08:30 schedule'ı, Lambda `Errors` alarmı → SNS topic ve aylık budget kodda ve CDK'da var.
+- E-posta tarafı henüz bağlı değil: SNS e-posta aboneliği ve budget yalnızca `alertEmail` context'i verildiğinde oluşur. Deploy workflow'u bunu GitHub Actions variable'ı `ALERT_EMAIL`'dan geçirir; bu variable henüz tanımlı değil. Tanımlanmazsa alarm kimseye ulaşmaz ve budget hiç oluşmaz.
+- Deploy için GitHub'da `AWS_DEPLOY_ROLE_ARN` secret'ı da henüz yok; merge'den önce `GithubOidcStack` deploy edilip secret tanımlanmalı.
 
 ## Bedrock quota durumu
 - Haiku 5.5 quota'sı (L-F26CA8D1, eu-central-1) hesapta 0; varsayılan 10M.
@@ -36,14 +38,14 @@ Mimari: `mimari.md` · Diyagram: https://claude.ai/artifact/5KnyLA2YTJ4cpJ1w2n74
 
 | Katman | Servis | Detay |
 |---|---|---|
-| Compute | AWS Lambda (container image, Python 3.13 base image) | Tek image, tek function; event payload'ı job'ı seçer. Timeout 10 dk (üst sınır 15 dk), memory 512–1024 MB. **Reserved concurrency = 1** → aynı anda tek çalışma, SQLite için tek writer garantisi |
-| Image registry | Amazon ECR | Lifecycle policy: son N image tutulur |
-| Scheduler | EventBridge Scheduler | IANA time zone `Europe/Istanbul` (DST'yi kendisi yönetir), flexible time window OFF, retry policy açık |
+| Compute | AWS Lambda (container image, Python 3.13 base image) | Tek image, tek function; event payload'ı job'ı seçer. Timeout 10 dk (üst sınır 15 dk), memory 1024 MB. Hedef: **reserved concurrency = 1** → aynı anda tek çalışma. Yeni hesabın concurrency kotası yüzünden şu an kapalı (`infra/cdk.json` → `reservedConcurrency: 0`); tek writer güvencesi şimdilik yalnızca S3 `If-Match` |
+| Image registry | Amazon ECR | Image CDK'nın bootstrap asset repo'suna gider (`DockerImageCode.from_image_asset`). Lifecycle policy yok; eski image'lar birikir |
+| Scheduler | EventBridge Scheduler | IANA time zone `Europe/Istanbul` (DST'yi kendisi yönetir), flexible time window OFF, retry policy: en fazla 2 retry, event yaşı en fazla 1 saat. Lambda async invoke'u ayrıca 1 retry yapar |
 | State | S3 bucket + SQLite dosyası | Detay aşağıda |
 | Secrets | SSM Parameter Store, standard `SecureString` | Ücretsiz; Telegram bot token ve GitHub token tek JSON parametrede (tek decrypt call). Bedrock IAM ile çalıştığı için LLM key'i yok |
 | LLM | Amazon Bedrock, Claude Haiku 5.5 | Inference profile: `global` (taban fiyat). Bölgesel profile'lar (`eu` vb.) yaklaşık %10 pahalı; haber verisi public olduğu için data residency gerekmiyor |
-| Observability | CloudWatch Logs + Alarm + SNS | Log retention 14–30 gün; Lambda `Errors` alarmı → SNS e-posta (henüz uygulanmadı) |
-| Maliyet koruması | AWS Budgets | Düşük eşikli bütçe alarmı |
+| Observability | CloudWatch Logs + Alarm + SNS | Log retention 14 gün; Lambda `Errors` alarmı (5 dk'da ≥1 hata) → SNS topic → e-posta (abonelik `alertEmail` ile) |
+| Maliyet koruması | AWS Budgets | Aylık $5 (`budgetUsd`), gerçekleşen harcama %80'i geçince e-posta. Yalnızca `alertEmail` verildiğinde oluşturulur |
 | Region | eu-central-1 | |
 
 ## Job'lar ve schedule'lar
@@ -51,7 +53,7 @@ Mimari: `mimari.md` · Diyagram: https://claude.ai/artifact/5KnyLA2YTJ4cpJ1w2n74
 | Schedule (Europe/Istanbul) | Event | Ne yapar | Durum |
 |---|---|---|---|
 | Her gün 07:30 | `{"job": "daily"}` | Haber pipeline'ı + discovery fetch (star snapshot'ları). Cuma ise ayrıca weekly discovery ranking ve "Haftanın araçları" bölümü | Haber pipeline'ı var; discovery stub |
-| Her gün 08:30 | `{"job": "healthcheck"}` | Dead man's switch: store'da bugünün başarılı `daily` run kaydı yoksa Boran'ın özel chat'ine Telegram uyarısı | Uygulanmadı |
+| Her gün 08:30 | `{"job": "healthcheck"}` | Dead man's switch: store'da bugünün başarılı `daily` run kaydı yoksa Boran'ın özel chat'ine Telegram uyarısı | Var (`jobs.run_healthcheck`) |
 
 `daily` job'ı bir idempotency guard ile başlar: bugünün `daily` run'ı `success` ise çalışmaz. Bu, Scheduler retry'larının ya da elle tetiklemenin aynı bülteni iki kez göndermesini engeller. Dry run'lar guard'ı atlar.
 
@@ -78,7 +80,7 @@ s3://feedmemore-state/
 
 Dry run'da 3. adım yapılmaz: session commit ve upload edilmez, artifact'lar yine yazılır.
 
-Ek korumalar: bucket versioning açık, noncurrent version'lar lifecycle ile 30 günde silinir. `runs/` arşivi threshold ve kota tune'lamasının ham verisi olur.
+Ek korumalar: bucket versioning açık, noncurrent version'lar lifecycle ile 30 günde silinir. `runs/` altındaki dosyalar 180 günde silinir. `runs/` arşivi threshold ve kota tune'lamasının ham verisi olur.
 
 Neden DynamoDB değil: SQLite home lab'e birebir taşınır, lokal geliştirmede aynı dosya kullanılır; günde tek writer olduğu için S3 üzerinde dosya yeterli.
 
@@ -93,15 +95,15 @@ Neden DynamoDB değil: SQLite home lab'e birebir taşınır, lokal geliştirmede
 - **Deploy role:** GitHub Actions için OIDC ile assume edilen role; trust policy repo ve branch ile sınırlı; uzun ömürlü access key yok
 
 ## Kod yapısı ve taşınabilirlik
-- Pipeline düz bir Python paketi + CLI: `feedmemore run-daily`, `feedmemore healthcheck` (healthcheck henüz yok). Kaynak kontrolü için `check-sources --all`
+- Pipeline düz bir Python paketi + CLI: `feedmemore run-daily`, `feedmemore healthcheck`. Kaynak kontrolü için `check-sources --all`
 - Lambda handler bu CLI'ın ince bir sarmalayıcısı; storage bir interface arkasında (`S3SqliteStore` / `LocalSqliteStore`)
 - Lokal geliştirme: aynı image Docker Compose ile, lokal SQLite dosyası ve `.env` ile
 - Home lab'e geçiş: aynı image + cron/systemd timer + `LocalSqliteStore`
 
 ## CI/CD (GitHub Actions)
 - PR: lint + test
-- `main`'e merge: image build → ECR push → `cdk deploy`
-- AWS kimlik doğrulaması OIDC ile
+- `main`'e merge: test → `cdk deploy` (image'ı build edip ECR'a push eder)
+- AWS kimlik doğrulaması OIDC ile (`AWS_DEPLOY_ROLE_ARN` secret'ı); alarm e-postası `ALERT_EMAIL` variable'ından `--context alertEmail` ile geçer
 
 ## Tahmini maliyet
 | Kalem | Beklenti |
@@ -116,4 +118,6 @@ Neden DynamoDB değil: SQLite home lab'e birebir taşınır, lokal geliştirmede
 
 ## Açık konular
 - Haiku 5.5 quota'sı için AWS support case'i
-- `healthcheck` job'ı ve `Errors` alarmı (merge'den önce)
+- Merge'den önce: GitHub'da `ALERT_EMAIL` variable'ı ve `AWS_DEPLOY_ROLE_ARN` secret'ı. İlk deploy'dan sonra SNS abonelik e-postası onaylanmalı
+- Reserved concurrency: concurrency kotası artınca `reservedConcurrency: 1`
+- ECR'da eski image'lar için lifecycle policy (bootstrap asset repo'su paylaşımlı olduğu için ayrı bir repo gerekebilir)

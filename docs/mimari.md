@@ -77,9 +77,10 @@ Aynı SQLite şemasının iki backend'i vardır: lokal dosya ve S3 (`If-Match` c
 
 ## Güvenilirlik
 
-Durum: henüz uygulanmadı; ikisi de `main`'e merge'den önce yapılacak, çünkü merge deploy'u ve günlük schedule'ı başlatır.
-- **Dead man's switch:** 08:30'da çalışan `healthcheck` job'ı bugünün başarılı `daily` run kaydı yoksa Boran'ın özel chat'ine Telegram uyarısı gönderir.
+Durum: ikisi de kodda ve CDK'da var. Eksik olan tek şey alarm e-postasının adresi: GitHub'daki `ALERT_EMAIL` variable'ı tanımlanmadan alarm kimseye ulaşmaz. `main`'e merge'den önce tanımlanmalı, çünkü merge deploy'u ve günlük schedule'ı başlatır. Detay: `aws-altyapi.md` → Uygulama durumu.
+- **Dead man's switch:** 08:30'da çalışan `healthcheck` job'ı (`jobs.run_healthcheck`) bugünün başarılı `daily` run kaydı yoksa Boran'ın özel chat'ine Telegram uyarısı gönderir.
 - **Lambda `Errors` alarmı → SNS e-posta:** Healthcheck aynı image'da çalıştığı için image ya da function tamamen bozulduğunda bu alarm yakalar.
+- **Hata bildirimi:** `healthcheck` dışındaki bir job hata verirse `cli.run_job` admin chat'e Telegram uyarısı gönderir.
 
 ## Tasarım kısıtları
 - Sabit pipeline, agent loop yok.

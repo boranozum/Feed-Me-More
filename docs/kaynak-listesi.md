@@ -11,7 +11,7 @@ Source'ların kesin tanımı `config/sources.yaml`'dadır; bu doküman seçim ge
 - 3 source notlarıyla kapalı: `docker-blog`, `ftc-press`, `r-selfhosted` (nedenleri tablolarda).
 - `sources.yaml`'da hâlâ TODO: AI lab'lerinin resmi blog'ları; TimescaleDB ve Redis GitHub `releases.atom`.
 - Fetch şu an yalnızca RSS/Atom ve HN Algolia destekliyor; OSV API henüz uygulanmadı.
-- Aşağıdaki tablolarda "Açık" işaretli source'lar 18 sayısıyla örtüşüyor, ancak `sources.yaml` ile satır satır karşılaştırılmadı. İlk fırsatta doğrulanmalı.
+- Aşağıdaki tablolar `sources.yaml` ile satır satır karşılaştırıldı (9 Aralık): 18 açık ve 3 kapalı source tablolardaki durumla aynı.
 
 ## Source seçim kriterleri
 1. **Teknik uygunluk:** RSS/Atom/API; scraping yalnızca alternatifsizse. Title + description + tarih olmalı. URL normalizasyonu (tracking parametreleri, AMP).
@@ -60,7 +60,7 @@ Türkçe teknoloji medyası consumer ağırlıklı; asıl değeri İngilizce kay
 
 | id | Source | Not | Durum |
 |---|---|---|---|
-| `webrazzi` | Webrazzi | Girişim ekosistemi, dijital ekonomi, regülasyon | Açık. Karar bekliyor: ana feed mi, teknoloji kategori feed'i (`/kategori/teknoloji/feed/`) mi; config'teki bir yoruma göre doğrulanmış olan kategori feed'i |
+| `webrazzi` | Webrazzi | Girişim ekosistemi, dijital ekonomi, regülasyon | Açık. Karar bekliyor: ana feed mi, teknoloji kategori feed'i (`/kategori/teknoloji/feed/`) mi. Config şu an ana feed'i (`/feed/`) kullanıyor, ama yanındaki yorum doğrulananın kategori feed'i olduğunu söylüyor |
 
 Değerlendirilip alınmayanlar: ShiftDelete.Net (yüksek hacim, consumer ağırlıklı), Webtekno (oyun, mobil, otomobil, sinema ağırlıklı), DonanımHaber (kendi RSS'i yok, çok yüksek hacim).
 
