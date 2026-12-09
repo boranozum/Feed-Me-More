@@ -70,12 +70,17 @@ def build_user_prompt(
             "baslik": e.title,
             "alt_konu": e.alt_konu,
             "hype": e.hype,
-            "secim_gerekcesi": e.gerekce,
             "metin": texts.get(key, ""),
-            # Profil yalnızca okur odaklı haberlere eklenir. Global verildiğinde Haiku sektör
-            # haberlerini de "eğer X kullanıyorsan" diye kişiselleştiriyor.
+            # Profil ve ranking gerekçesi yalnızca okur odaklı haberlere eklenir. Global profil
+            # verildiğinde Haiku sektör haberlerini de "eğer X kullanıyorsan" diye
+            # kişiselleştiriyor; sektör haberinin gerekçesi de profile atıf yapabiliyor
+            # ("profil stack'inde yok").
             **(
-                {"odak": "okur", "okur_profili": profile.strip()}
+                {
+                    "odak": "okur",
+                    "okur_profili": profile.strip(),
+                    "secim_gerekcesi": e.gerekce,
+                }
                 if e.kisisel_etki >= OKUR_ODAK_MIN_KISISEL_ETKI
                 else {"odak": "sektor"}
             ),

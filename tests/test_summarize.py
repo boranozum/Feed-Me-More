@@ -72,3 +72,4 @@ def test_low_personal_impact_gets_sector_focus():
     summarize(llm, [e], {}, {"e1": "https://x/1"}, "Gizli profil", "2026-12-09")
     assert '"odak": "sektor"' in llm.user
     assert "Gizli profil" not in llm.user  # sektör haberine profil gitmez
+    assert "secim_gerekcesi" not in llm.user  # gerekçe de profile atıf yapabilir

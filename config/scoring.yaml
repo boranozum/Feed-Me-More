@@ -20,7 +20,7 @@ gundem_buckets:
   - min_sources: 2
     value: 1
 
-threshold: 12          # placeholder; tune edilecek
+threshold: 11          # 2026-12-09: sıkılaştırılmış rubric sonrası; 10 tie grubunun üstü. Birkaç günlük dry run ile tune edilecek
 max_items: 7
 per_category_quota: 2  # alt_konu başına bülten başına en fazla
 hype_quota: null       # null = kota yok; tune edilecek
