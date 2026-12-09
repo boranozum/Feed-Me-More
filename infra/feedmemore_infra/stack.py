@@ -1,6 +1,6 @@
 """Ana stack: Lambda (container image) + EventBridge Scheduler + S3 state + alarm'lar.
 
-Tasarım: claude/aws-altyapi.md
+Tasarım: docs/aws-altyapi.md
 """
 
 from __future__ import annotations

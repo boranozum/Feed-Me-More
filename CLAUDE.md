@@ -63,4 +63,13 @@ Secrets come from a single JSON SecureString in SSM (`FMM_SECRETS_PARAMETER`) on
 
 **Infra** (`infra/`, CDK Python): `FeedMeMoreStack` has the Docker Lambda, the S3 state bucket (versioned; `runs/` expires after 180 days), EventBridge Scheduler schedules for daily and healthcheck (Istanbul timezone), an error alarm and a monthly budget. `GithubOidcStack` is deployed once by hand. Tunables are context values in `infra/cdk.json`.
 
-Comments refer to design docs under `claude/` (`mimari.md`, `siralama-rubrigi.md`, `kaynak-listesi.md`). That directory is not in the repo.
+## Design docs
+
+`docs/` holds the design docs (in Turkish). Code comments point to them:
+- `mimari.md`: architecture, pipeline steps, summarization rules, discovery lane, design constraints.
+- `siralama-rubrigi.md`: ranking rubric, calibration examples, scoring formula, stability measurements.
+- `konu-kapsami.md`: taxonomy (core/edge/excluded), `user_behavior` definition, quotas.
+- `kaynak-listesi.md`: source selection criteria and per-source status/reasons.
+- `aws-altyapi.md`: AWS decisions, Bedrock quota status, IAM, cost.
+
+The docs explain decisions and their reasons. Code and `config/` are authoritative where they differ (the prompts in `ranking.py`/`summarize.py` especially). Status notes in the docs ("not implemented yet" etc.) can lag the code; verify before relying on them.

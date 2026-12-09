@@ -1,7 +1,7 @@
 """Rubric'in kod tarafı: gündem, toplam score, eleme kuralları ve bülten seçimi.
 
 Model yalnızca boyut score'larını ve tag'leri üretir; toplamı burada hesaplarız.
-Weight'ler ve threshold'lar config/scoring.yaml'dadır (rubric: claude/siralama-rubrigi.md).
+Weight'ler ve threshold'lar config/scoring.yaml'dadır (rubric: docs/siralama-rubrigi.md).
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# Konu kapsamı (claude/konu-kapsami.md). alt_konu kapalı listedir.
+# Konu kapsamı (docs/konu-kapsami.md). alt_konu kapalı listedir.
 
 core:
   - id: ai_llm
