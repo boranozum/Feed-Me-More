@@ -1,5 +1,6 @@
 """Uçtan uca daily job: fetch ve full-text mock'lanır, LLM sahte, store lokal, dry run."""
 
+import dataclasses
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -108,13 +109,40 @@ def test_daily_end_to_end_dry_run(settings, tmp_path):
     assert "Django 6.1 çıktı" in message
     assert "https://theverge.com/django" in message  # en_iyi_kaynak (text) linklendi
 
+    # dry run state'e yazmaz: run kaydı yok, URL'ler gönderilmiş sayılmaz
+    assert jobs.run_healthcheck(settings, now=NOW)["ok"] is False
+    llm2 = FakeLLM()
+    again = jobs.run_daily(settings, now=NOW, llm=llm2)
+    assert again["candidates"] == 3  # dedup'a takılmadı
+    assert again["sent_items"] == 1
+    assert len(llm2.calls) == 2
+
+
+def test_daily_real_run_is_idempotent(settings, monkeypatch):
+    sent = []
+
+    class FakeTelegram:
+        def __init__(self, token):
+            pass
+
+        def send(self, chat_id, text):
+            sent.append((chat_id, text))
+
+    monkeypatch.setattr(jobs, "TelegramClient", FakeTelegram)
+    settings = dataclasses.replace(settings, dry_run=False)
+
+    result = jobs.run_daily(settings, now=NOW, llm=FakeLLM())
+    assert result["sent_items"] == 1
+    assert len(sent) == 1 and sent[0][0] == "1"
+
     # healthcheck bugünün başarılı run'ını görür
     assert jobs.run_healthcheck(settings, now=NOW)["ok"] is True
 
-    # idempotent: aynı gün ikinci çalışma atlanır, LLM çağrılmaz
+    # idempotent: aynı gün ikinci çalışma atlanır, LLM çağrılmaz, mesaj gitmez
     llm2 = FakeLLM()
     assert jobs.run_daily(settings, now=NOW, llm=llm2) == {"day": "2026-12-11", "skipped": True}
     assert llm2.calls == []
+    assert len(sent) == 1
 
 
 def test_healthcheck_reports_missing_run(settings):

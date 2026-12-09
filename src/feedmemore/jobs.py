@@ -55,12 +55,16 @@ def run_daily(
     sources_by_id = {s["id"]: s for s in cfg.sources}
 
     # Idempotency: scheduler/Lambda retry'ı bugünün bültenini ikinci kez göndermesin.
-    with store.session(write=False) as q:
-        if q.run_status(day, "daily") == "success":
-            log.info("%s bülteni zaten gönderilmiş, atlanıyor", day)
-            return {"day": day, "skipped": True}
+    # Dry run state'e yazmadığı için guard'a takılmaz; aynı gün tekrar tekrar çalışabilir.
+    if not settings.dry_run:
+        with store.session(write=False) as q:
+            if q.run_status(day, "daily") == "success":
+                log.info("%s bülteni zaten gönderilmiş, atlanıyor", day)
+                return {"day": day, "skipped": True}
 
-    with store.session() as q:
+    # Dry run'da session commit/upload edilmez: sent URL'ler, story'ler ve run kaydı
+    # state'e geçmez. Artifact'ler session'dan bağımsız yazılır.
+    with store.session(write=not settings.dry_run) as q:
         fetched = fetch_all(cfg.sources)
         store.save_artifact(
             day, "fetch.json", _dump({"per_source": fetched.per_source, "errors": fetched.errors})

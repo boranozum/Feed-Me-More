@@ -4,9 +4,12 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from feedmemore.llm import LLMClient
 from feedmemore.models import BulletinItem, ScoredEvent
+
+log = logging.getLogger(__name__)
 
 SYSTEM = """Sen kısa ve akılda kalıcı bir sabah teknoloji bülteni yazıyorsun. Okur meşgul bir \
 backend team lead. Her haber için Türkçe yaz:
@@ -14,8 +17,10 @@ backend team lead. Her haber için Türkçe yaz:
 - neden_onemli: 1 cümle. hype=true ise şüpheci ol: "neden herkes konuşuyor, gerçekte elde ne var".
 İngilizce teknik terimleri Türkçeye çevirme (ör. "breaking change", "inference", "container").
 Abartı sıfatları kullanma. İkna edici bir "neden_onemli" yazamıyorsan o haber için \
-"drop": true döndür. Yalnızca geçerli JSON döndür:
-{"haberler": [{"id": "e1", "drop": false, "ne_oldu": "...", "neden_onemli": "..."}]}"""
+"drop": true döndür ve "drop_nedeni" alanına tek cümleyle nedenini yaz (ör. metin yetersiz, \
+okur için önemsiz, tekrar). Yalnızca geçerli JSON döndür:
+{"haberler": [{"id": "e1", "drop": false, "ne_oldu": "...", "neden_onemli": "..."}, \
+{"id": "e2", "drop": true, "drop_nedeni": "..."}]}"""
 
 
 def summarize(
@@ -38,7 +43,10 @@ def summarize(
     items = []
     for h in raw.get("haberler", []):
         e = by_key.get(h.get("id"))
-        if e is None or h.get("drop"):
+        if e is None:
+            continue
+        if h.get("drop"):
+            log.info("drop: %s (%s)", e.title, h.get("drop_nedeni") or "neden belirtilmedi")
             continue
         items.append(
             BulletinItem(
