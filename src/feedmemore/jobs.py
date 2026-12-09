@@ -98,7 +98,7 @@ def run_daily(
                     urls[key] = art.url if art else ""
                     body = fetch_fulltext(http, art.url) if art and art.role == "text" else None
                     texts[key] = body or (art.description if art else "") or e.gerekce
-            items, raw_summary = summarize(llm, selected, texts, urls)
+            items, raw_summary = summarize(llm, selected, texts, urls, cfg.profile, day)
             store.save_artifact(day, "summary.json", _dump(raw_summary))
 
         discovery.collect_daily(q, day, secrets.github_token)
