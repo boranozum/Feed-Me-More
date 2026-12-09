@@ -42,6 +42,7 @@ class ScoredEvent:
     gerekce: str
     devam_eden_hikaye: str | None = None
     yeni_gelisme: bool | None = None
+    profil_eslesme: str | None = None  # kisisel_etki >= 2'nin dayandığı profil terimi
     # Kod tarafından doldurulur
     source_count: int = 0
     gundem: int = 0
@@ -63,6 +64,7 @@ class ScoredEvent:
             gerekce=d.get("gerekce", ""),
             devam_eden_hikaye=d.get("devam_eden_hikaye"),
             yeni_gelisme=d.get("yeni_gelisme"),
+            profil_eslesme=d.get("profil_eslesme") or None,
         )
 
     def to_dict(self) -> dict[str, Any]:

@@ -10,6 +10,7 @@
 #   counts_for_gundem: false -> aggregator; gündem sayımına girmez (ör. HN)
 #   include_keywords / exclude_keywords: pre-filter keyword filtresi
 #   max_items_per_day: source başına günlük üst sınır
+#   title_prefix: başlığın başına eklenecek ürün adı (ör. GitHub releases.atom: "v2.1.340")
 
 sources:
   # --- Genel signal source'lar ---
@@ -94,6 +95,7 @@ sources:
     type: atom
     url: https://github.com/anthropics/claude-code/releases.atom
     role: text
+    title_prefix: Claude Code  # release başlığı yalnızca "v2.1.340"
     max_items_per_day: 3
     verified: true
     enabled: true

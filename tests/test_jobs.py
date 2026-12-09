@@ -36,6 +36,7 @@ class FakeLLM:
                         "devam_eden_hikaye": None,
                         "yeni_gelisme": None,
                         "en_iyi_kaynak": "a2",
+                        "profil_eslesme": "Django",
                         "gerekce": "stack",
                     },
                     {

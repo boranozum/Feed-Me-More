@@ -28,6 +28,18 @@ def _published(entry: Any) -> datetime | None:
     return datetime(*parsed[:6], tzinfo=UTC)
 
 
+def apply_title_prefix(title: str, src: dict[str, Any]) -> str:
+    """`title_prefix` olan source'larda başlığın başına ürün adını ekler.
+
+    GitHub releases.atom gibi feed'lerde başlık yalnızca "v2.1.340" olur; ürün adı olmadan
+    ranking modeli haberi profildeki araçla eşleştiremiyor.
+    """
+    prefix = src.get("title_prefix")
+    if not prefix or title.lower().startswith(prefix.lower()):
+        return title
+    return f"{prefix} {title}"
+
+
 def fetch_rss(client: httpx.Client, src: dict[str, Any]) -> list[Article]:
     resp = client.get(src["url"])
     resp.raise_for_status()
@@ -42,7 +54,7 @@ def fetch_rss(client: httpx.Client, src: dict[str, Any]) -> list[Article]:
             Article(
                 id="",
                 source_id=src["id"],
-                title=_clean(title, 300),
+                title=apply_title_prefix(_clean(title, 300), src),
                 url=link,
                 description=_clean(entry.get("summary", "")),
                 published_at=_published(entry),

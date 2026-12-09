@@ -9,6 +9,10 @@ weights:
 # etki = max(sektörel, kişisel) + etki_min_bonus * min(sektörel, kişisel)
 etki_min_bonus: 0.25
 
+# Model profil_eslesme (profilde geçen bir terim) vermediyse kisisel_etki bu değere indirilir.
+# null = cap yok.
+kisisel_etki_eslesmesiz_max: 1
+
 # Olayı yazan bağımsız yayın sayısı -> gündem puanı
 gundem_buckets:
   - min_sources: 4

@@ -100,3 +100,18 @@ def test_hype_quota():
     ]
     selected, _ = score_and_select(events, {}, {}, cfg, EDGE, KNOWN)
     assert len(selected) == 1
+
+
+def test_kisisel_etki_capped_without_profile_match():
+    cfg = {**CFG, "kisisel_etki_eslesmesiz_max": 1}
+    bos = ev(kisisel_etki=3, profil_eslesme=None)
+    dolu = ev(kisisel_etki=3, profil_eslesme="Django")
+    score_and_select([bos, dolu], {}, {}, cfg, EDGE, KNOWN)
+    assert bos.kisisel_etki == 1
+    assert dolu.kisisel_etki == 3
+
+
+def test_kisisel_etki_cap_disabled_by_default():
+    e = ev(kisisel_etki=3, profil_eslesme=None)
+    score_and_select([e], {}, {}, CFG, EDGE, KNOWN)
+    assert e.kisisel_etki == 3

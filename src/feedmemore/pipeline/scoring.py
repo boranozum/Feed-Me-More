@@ -70,7 +70,10 @@ def score_and_select(
     known_ids: set[str],
 ) -> tuple[list[ScoredEvent], list[ScoredEvent]]:
     """(seçilenler, tüm olaylar) döner. Tüm olaylar run arşivi ve tuning için saklanır."""
+    cap = cfg.get("kisisel_etki_eslesmesiz_max")
     for e in events:
+        if cap is not None and not e.profil_eslesme and e.kisisel_etki > cap:
+            e.kisisel_etki = cap  # profilde dayanağı gösterilmeyen yüksek kişisel etki
         e.source_count = source_count(e, articles, sources)
         e.gundem = gundem_score(e.source_count, cfg["gundem_buckets"])
         e.total = round(total_score(e, cfg), 2)
