@@ -37,24 +37,24 @@ sources:
     url: https://lobste.rs/rss
     role: signal
     max_items_per_day: 20
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   - id: ars
     type: rss
     url: https://feeds.arstechnica.com/arstechnica/index
     role: text
     max_items_per_day: 15
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   - id: techcrunch
     type: rss
     url: https://techcrunch.com/feed/
     role: signal
     max_items_per_day: 15
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   # --- ai_llm ---
   - id: simonw
@@ -70,8 +70,8 @@ sources:
     url: https://huggingface.co/blog/feed.xml
     role: text
     max_items_per_day: 5
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   # TODO: AI lab'lerinin resmi blog/news feed'leri (URL'ler araştırılacak)
 
@@ -80,31 +80,31 @@ sources:
     type: rss
     url: https://www.djangoproject.com/rss/weblog/
     role: text
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   - id: python-insider
     type: rss
     url: https://blog.python.org/feeds/posts/default
     role: text
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   - id: claude-code-releases
     type: atom
     url: https://github.com/anthropics/claude-code/releases.atom
     role: text
     max_items_per_day: 3
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   # --- databases ---
   - id: postgresql
     type: rss
     url: https://www.postgresql.org/news.rss
     role: text
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   # TODO: TimescaleDB ve Redis GitHub releases.atom
 
@@ -115,15 +115,15 @@ sources:
     role: text
     max_items_per_day: 5
     verified: false
-    enabled: false
+    enabled: false  # check-sources 2026-12-09: httpx ile 403 (UA'dan bağımsız; curl 200 -> muhtemelen TLS fingerprint bot koruması)
 
   - id: cloudflare-blog
     type: rss
     url: https://blog.cloudflare.com/rss/
     role: text
     max_items_per_day: 5
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   # --- security ---
   # OSV stack watcher ayrı bir modül olacak (requirements eşleştirmesi, LLM'siz)
@@ -132,24 +132,24 @@ sources:
     url: https://www.bleepingcomputer.com/feed/
     role: text
     max_items_per_day: 10
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   # --- open_source ---
   - id: lwn
     type: rss
     url: https://lwn.net/headlines/rss
     role: signal
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   # --- self_hosting ---
   - id: selfhst
     type: rss
     url: https://selfh.st/rss/
     role: text
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   - id: r-selfhosted
     type: rss
@@ -158,23 +158,24 @@ sources:
     max_items_per_day: 5
     counts_for_gundem: false
     verified: false
-    enabled: false
+    enabled: false  # check-sources 2026-12-09: 429; Reddit auth'suz RSS isteklerini engelliyor (doğru format: /top.rss?t=week)
 
   # --- user_behavior ---
   - id: pew-internet
     type: rss
     url: https://www.pewresearch.org/internet/feed/
     role: text
-    verified: false
-    enabled: false
+    max_items_per_day: 3
+    verified: true
+    enabled: true
 
   - id: nngroup
     type: rss
     url: https://www.nngroup.com/feed/rss/
     role: text
     max_items_per_day: 3
-    verified: false
-    enabled: false
+    verified: true
+    enabled: true
 
   - id: ftc-press
     type: rss
@@ -182,7 +183,7 @@ sources:
     role: signal
     include_keywords: [dark pattern, deceptive, consumer, privacy, data]
     verified: false
-    enabled: false
+    enabled: false  # check-sources 2026-12-09: app UA ile 403 (Akamai), browser UA ile 404 -> URL geçersiz, doğru feed bulunamadı
 
   # --- Türkçe ---
   - id: webrazzi
@@ -191,5 +192,5 @@ sources:
     role: signal
     max_items_per_day: 5
     exclude_keywords: [kampanya, indirim]
-    verified: false   # teknoloji kategori feed'i doğrulandı: https://webrazzi.com/kategori/teknoloji/feed/
-    enabled: false
+    verified: true   # teknoloji kategori feed'i doğrulandı: https://webrazzi.com/kategori/teknoloji/feed/
+    enabled: true
