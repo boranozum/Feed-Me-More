@@ -1,0 +1,17 @@
+# Lokal geliştirme: lokal SQLite (./data), secret'lar .env'den.
+#   docker compose run --rm feedmemore run-daily --dry-run
+#   docker compose run --rm feedmemore check-sources --all
+# Bedrock çağrısı için AWS kimlik bilgileri ~/.aws'den okunur.
+services:
+  feedmemore:
+    build: .
+    entrypoint: ["feedmemore"]
+    env_file: .env
+    environment:
+      FMM_STORE_BACKEND: local
+      FMM_LOCAL_DB_PATH: /data/feedmemore.sqlite
+      FMM_LOCAL_RUNS_DIR: /data/runs
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+    volumes:
+      - ./data:/data
+      - ~/.aws:/root/.aws:ro

@@ -1,0 +1,41 @@
+from feedmemore.delivery.telegram import render_sections, split_messages
+from feedmemore.models import Bulletin, BulletinItem
+
+
+def item(i, n=50):
+    return BulletinItem(
+        title=f"Haber {i} <script>",
+        url=f"https://x.com/{i}?a=1&b=2",
+        ne_oldu="x" * n,
+        neden_onemli="çünkü",
+    )
+
+
+def test_render_escapes_html():
+    blocks = render_sections(Bulletin(date="08.12.2026", items=[item(1)]))
+    assert "&lt;script&gt;" in blocks[1]
+    assert 'href="https://x.com/1?a=1&amp;b=2"' in blocks[1]
+
+
+def test_empty_day_message():
+    blocks = render_sections(Bulletin(date="08.12.2026"))
+    assert "Sakin bir gün" in blocks[1]
+
+
+def test_split_respects_limit_and_block_boundaries():
+    bulletin = Bulletin(
+        date="12.12.2026", items=[item(i, 900) for i in range(5)], tools=[item(9, 900)]
+    )
+    blocks = render_sections(bulletin)
+    messages = split_messages(blocks, limit=4096)
+    assert len(messages) >= 2
+    assert all(len(m) <= 4096 for m in messages)
+    # hiçbir blok iki mesaja bölünmemeli
+    joined = "\n\n".join(messages)
+    for b in blocks:
+        assert b in joined
+
+
+def test_single_message_when_fits():
+    blocks = render_sections(Bulletin(date="08.12.2026", items=[item(i) for i in range(7)]))
+    assert len(split_messages(blocks)) == 1

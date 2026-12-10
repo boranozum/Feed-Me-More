@@ -1,0 +1,198 @@
+# Source listesi (claude/kaynak-listesi.md).
+#
+# verified: true  -> feed araştırmada teyit edildi
+# verified: false -> URL tahmini; `feedmemore check-sources --all` ile doğrulanıp enabled yapılacak
+#
+# Alanlar:
+#   type: rss | atom | hn_algolia
+#   role: text (full-text buradan çekilebilir) | signal (yalnızca varlık/önem sinyali)
+#   owner: aynı sahibin yayınları gündem sayımında tek source sayılır
+#   counts_for_gundem: false -> aggregator; gündem sayımına girmez (ör. HN)
+#   include_keywords / exclude_keywords: pre-filter keyword filtresi
+#   max_items_per_day: source başına günlük üst sınır
+#   title_prefix: başlığın başına eklenecek ürün adı (ör. GitHub releases.atom: "v2.1.340")
+
+sources:
+  # --- Genel signal source'lar ---
+  - id: hn
+    type: hn_algolia
+    role: signal
+    tags: front_page
+    min_points: 100
+    max_items_per_day: 30
+    counts_for_gundem: false
+    verified: true
+    enabled: true
+
+  - id: verge
+    type: rss
+    url: https://www.theverge.com/rss/index.xml
+    role: text
+    exclude_keywords: [deal, discount, "best ", review]
+    max_items_per_day: 15
+    verified: true
+    enabled: true
+
+  - id: lobsters
+    type: rss
+    url: https://lobste.rs/rss
+    role: signal
+    max_items_per_day: 20
+    verified: true
+    enabled: true
+
+  - id: ars
+    type: rss
+    url: https://feeds.arstechnica.com/arstechnica/index
+    role: text
+    max_items_per_day: 15
+    verified: true
+    enabled: true
+
+  - id: techcrunch
+    type: rss
+    url: https://techcrunch.com/feed/
+    role: signal
+    max_items_per_day: 15
+    verified: true
+    enabled: true
+
+  # --- ai_llm ---
+  - id: simonw
+    type: atom
+    url: https://simonwillison.net/atom/everything/
+    role: text
+    max_items_per_day: 10
+    verified: true
+    enabled: true
+
+  - id: huggingface
+    type: rss
+    url: https://huggingface.co/blog/feed.xml
+    role: text
+    max_items_per_day: 5
+    verified: true
+    enabled: true
+
+  # TODO: AI lab'lerinin resmi blog/news feed'leri (URL'ler araştırılacak)
+
+  # --- dev_tools ---
+  - id: django
+    type: rss
+    url: https://www.djangoproject.com/rss/weblog/
+    role: text
+    verified: true
+    enabled: true
+
+  - id: python-insider
+    type: rss
+    url: https://blog.python.org/feeds/posts/default
+    role: text
+    verified: true
+    enabled: true
+
+  - id: claude-code-releases
+    type: atom
+    url: https://github.com/anthropics/claude-code/releases.atom
+    role: text
+    title_prefix: Claude Code  # release başlığı yalnızca "v2.1.340"
+    max_items_per_day: 3
+    verified: true
+    enabled: true
+
+  # --- databases ---
+  - id: postgresql
+    type: rss
+    url: https://www.postgresql.org/news.rss
+    role: text
+    verified: true
+    enabled: true
+
+  # TODO: TimescaleDB ve Redis GitHub releases.atom
+
+  # --- cloud_infra ---
+  - id: docker-blog
+    type: rss
+    url: https://www.docker.com/blog/feed/
+    role: text
+    max_items_per_day: 5
+    verified: false
+    enabled: false  # check-sources 2026-12-09: httpx ile 403 (UA'dan bağımsız; curl 200 -> muhtemelen TLS fingerprint bot koruması)
+
+  - id: cloudflare-blog
+    type: rss
+    url: https://blog.cloudflare.com/rss/
+    role: text
+    max_items_per_day: 5
+    verified: true
+    enabled: true
+
+  # --- security ---
+  # OSV stack watcher ayrı bir modül olacak (requirements eşleştirmesi, LLM'siz)
+  - id: bleepingcomputer
+    type: rss
+    url: https://www.bleepingcomputer.com/feed/
+    role: text
+    max_items_per_day: 10
+    verified: true
+    enabled: true
+
+  # --- open_source ---
+  - id: lwn
+    type: rss
+    url: https://lwn.net/headlines/rss
+    role: signal
+    verified: true
+    enabled: true
+
+  # --- self_hosting ---
+  - id: selfhst
+    type: rss
+    url: https://selfh.st/rss/
+    role: text
+    verified: true
+    enabled: true
+
+  - id: r-selfhosted
+    type: rss
+    url: https://www.reddit.com/r/selfhosted/top/.rss?t=week
+    role: signal
+    max_items_per_day: 5
+    counts_for_gundem: false
+    verified: false
+    enabled: false  # check-sources 2026-12-09: 429; Reddit auth'suz RSS isteklerini engelliyor (doğru format: /top.rss?t=week)
+
+  # --- user_behavior ---
+  - id: pew-internet
+    type: rss
+    url: https://www.pewresearch.org/internet/feed/
+    role: text
+    max_items_per_day: 3
+    verified: true
+    enabled: true
+
+  - id: nngroup
+    type: rss
+    url: https://www.nngroup.com/feed/rss/
+    role: text
+    max_items_per_day: 3
+    verified: true
+    enabled: true
+
+  - id: ftc-press
+    type: rss
+    url: https://www.ftc.gov/feeds/press-release.xml
+    role: signal
+    include_keywords: [dark pattern, deceptive, consumer, privacy, data]
+    verified: false
+    enabled: false  # check-sources 2026-12-09: app UA ile 403 (Akamai), browser UA ile 404 -> URL geçersiz, doğru feed bulunamadı
+
+  # --- Türkçe ---
+  - id: webrazzi
+    type: rss
+    url: https://webrazzi.com/feed/
+    role: signal
+    max_items_per_day: 5
+    exclude_keywords: [kampanya, indirim]
+    verified: true   # teknoloji kategori feed'i doğrulandı: https://webrazzi.com/kategori/teknoloji/feed/
+    enabled: true

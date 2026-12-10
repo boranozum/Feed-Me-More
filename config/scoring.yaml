@@ -1,0 +1,26 @@
+# Ranking rubric'in kod tarafı (claude/siralama-rubrigi.md).
+# Threshold ve kotalar ilk günlerin runs/ arşivine bakılarak tune'lanacak.
+
+weights:
+  etki: 3
+  yenilik: 2
+  somutluk: 1
+
+# etki = max(sektörel, kişisel) + etki_min_bonus * min(sektörel, kişisel)
+etki_min_bonus: 0.25
+
+# Model profil_eslesme (profilde geçen bir terim) vermediyse kisisel_etki bu değere indirilir.
+# null = cap yok.
+kisisel_etki_eslesmesiz_max: 1
+
+# Olayı yazan bağımsız yayın sayısı -> gündem puanı
+gundem_buckets:
+  - min_sources: 4
+    value: 2
+  - min_sources: 2
+    value: 1
+
+threshold: 11          # 2026-12-09: sıkılaştırılmış rubric sonrası; 10 tie grubunun üstü. Birkaç günlük dry run ile tune edilecek
+max_items: 7
+per_category_quota: 2  # alt_konu başına bülten başına en fazla
+hype_quota: null       # null = kota yok; tune edilecek

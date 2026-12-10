@@ -1,0 +1,154 @@
+"""Uçtan uca daily job: fetch ve full-text mock'lanır, LLM sahte, store lokal, dry run."""
+
+import dataclasses
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from feedmemore import jobs
+from feedmemore.config import DEFAULT_CONFIG_DIR, Settings
+from feedmemore.models import Article
+from feedmemore.sources import FetchResult
+
+NOW = datetime(2026, 12, 11, 7, 30, tzinfo=ZoneInfo("Europe/Istanbul"))  # Cuma
+
+
+class FakeLLM:
+    def __init__(self):
+        self.calls = []
+
+    def complete_json(self, system, user, max_tokens=4096):
+        self.calls.append(system[:30])
+        if "editörüsün" in system:
+            return {
+                "olaylar": [
+                    {
+                        "makale_idleri": ["a1", "a2"],
+                        "baslik": "Django 6.1 çıktı",
+                        "sektorel_etki": 2,
+                        "kisisel_etki": 3,
+                        "yenilik": 3,
+                        "somutluk": 3,
+                        "hype": False,
+                        "alt_konu": "dev_tools",
+                        "devam_eden_hikaye": None,
+                        "yeni_gelisme": None,
+                        "en_iyi_kaynak": "a2",
+                        "profil_eslesme": "Django",
+                        "gerekce": "stack",
+                    },
+                    {
+                        "makale_idleri": ["a3"],
+                        "baslik": "Oyun haberi",
+                        "sektorel_etki": 1,
+                        "kisisel_etki": 0,
+                        "yenilik": 2,
+                        "somutluk": 3,
+                        "hype": False,
+                        "alt_konu": "gaming",
+                        "devam_eden_hikaye": None,
+                        "yeni_gelisme": None,
+                        "en_iyi_kaynak": "a3",
+                        "gerekce": "edge",
+                    },
+                ]
+            }
+        return {
+            "haberler": [
+                {"id": "e1", "drop": False, "ne_oldu": "Yeni sürüm.", "neden_onemli": "Stack'te."}
+            ]
+        }
+
+
+@pytest.fixture
+def settings(tmp_path, monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "x")
+    monkeypatch.setenv("TELEGRAM_BULLETIN_CHAT_ID", "1")
+    monkeypatch.setenv("TELEGRAM_ADMIN_CHAT_ID", "2")
+    articles = [
+        Article(
+            "",
+            "hn",
+            "Django 6.1 released",
+            "https://djangoproject.com/x",
+            role="signal",
+            published_at=NOW,
+            community_score=300,
+        ),
+        Article("", "verge", "Django 6.1 is here", "https://theverge.com/django", published_at=NOW),
+        Article("", "verge", "New console game", "https://theverge.com/game", published_at=NOW),
+    ]
+
+    def fake_fetch(sources):
+        for i, a in enumerate(articles, start=1):
+            a.id = f"a{i}"
+        return FetchResult(articles=articles, per_source={"hn": 1, "verge": 2})
+
+    monkeypatch.setattr(jobs, "fetch_all", fake_fetch)
+    monkeypatch.setattr(jobs, "fetch_fulltext", lambda client, url: "Tam metin")
+    return Settings(
+        local_db_path=str(tmp_path / "db.sqlite"),
+        local_runs_dir=str(tmp_path / "runs"),
+        dry_run=True,
+        config_dir=DEFAULT_CONFIG_DIR,
+    )
+
+
+def test_daily_end_to_end_dry_run(settings, tmp_path):
+    llm = FakeLLM()
+    result = jobs.run_daily(settings, now=NOW, llm=llm)
+    assert result["candidates"] == 3
+    assert result["selected"] == 1  # oyun haberi edge kuralıyla elendi
+    assert result["sent_items"] == 1
+
+    runs = Path(tmp_path / "runs" / "2026-12-11")
+    for name in ["candidates.json", "ranking.json", "summary.json", "message.html"]:
+        assert (runs / name).exists(), name
+    message = (runs / "message.html").read_text()
+    assert "Django 6.1 çıktı" in message
+    assert "https://theverge.com/django" in message  # en_iyi_kaynak (text) linklendi
+
+    # dry run state'e yazmaz: run kaydı yok, URL'ler gönderilmiş sayılmaz
+    assert jobs.run_healthcheck(settings, now=NOW)["ok"] is False
+    llm2 = FakeLLM()
+    again = jobs.run_daily(settings, now=NOW, llm=llm2)
+    assert again["candidates"] == 3  # dedup'a takılmadı
+    assert again["sent_items"] == 1
+    assert len(llm2.calls) == 2
+
+
+def test_daily_real_run_is_idempotent(settings, monkeypatch):
+    sent = []
+
+    class FakeTelegram:
+        def __init__(self, token):
+            pass
+
+        def send(self, chat_id, text):
+            sent.append((chat_id, text))
+
+    monkeypatch.setattr(jobs, "TelegramClient", FakeTelegram)
+    settings = dataclasses.replace(settings, dry_run=False)
+
+    result = jobs.run_daily(settings, now=NOW, llm=FakeLLM())
+    assert result["sent_items"] == 1
+    assert len(sent) == 1 and sent[0][0] == "1"
+
+    # healthcheck bugünün başarılı run'ını görür
+    assert jobs.run_healthcheck(settings, now=NOW)["ok"] is True
+
+    # idempotent: aynı gün ikinci çalışma atlanır, LLM çağrılmaz, mesaj gitmez
+    llm2 = FakeLLM()
+    assert jobs.run_daily(settings, now=NOW, llm=llm2) == {"day": "2026-12-11", "skipped": True}
+    assert llm2.calls == []
+    assert len(sent) == 1
+
+
+def test_healthcheck_reports_missing_run(settings):
+    assert jobs.run_healthcheck(settings, now=NOW) == {
+        "day": "2026-12-11",
+        "daily_status": None,
+        "ok": False,
+    }
