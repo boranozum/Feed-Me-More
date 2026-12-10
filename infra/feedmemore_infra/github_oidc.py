@@ -8,11 +8,15 @@ tarafında kalır.
 
 Job'da `environment:` tanımlıysa GitHub OIDC token'ının `sub` claim'i branch yerine
 environment'ı taşır. Repo GitHub'ın immutable subject formatını kullanıyor: owner ve repo
-adının yanında sayısal id'leri de var (`repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:<env>`).
+adının yanında sayısal id'ler de var:
+
+    repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:<env>
+
 Repo adı değişse ya da silinip başkası aynı adı alsa bile id tutmaz. Prefix'i görmek için:
-`gh api repos/<repo>/actions/oidc/customization/sub` → `sub_claim_prefix`. Deploy workflow'u `production`
-environment'ını kullandığı için trust policy de ona göre; environment'ın "Deployment branches"
-ayarı yalnızca `main` olmalı.
+`gh api repos/<repo>/actions/oidc/customization/sub` → `sub_claim_prefix`.
+
+Deploy workflow'u `production` environment'ını kullanıyor; environment'ın
+"Deployment branches" ayarı yalnızca `main` olmalı.
 """
 
 from __future__ import annotations
