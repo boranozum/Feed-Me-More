@@ -30,8 +30,8 @@ def _dump(obj) -> str:
 
 
 def _pick_text_article(event: ScoredEvent, articles: dict[str, Article]) -> Article | None:
-    """Full-text için makale: modelin seçtiği en iyi kaynak (role=text ise),
-    yoksa ilk text makale."""
+    """Full-text için makale: modelin seçtiği en iyi kaynak (role=text ise), yoksa ilk text
+    makale, o da yoksa ilk makale (signal)."""
     best = articles.get(event.best_source or "")
     if best and best.role == "text":
         return best
@@ -109,11 +109,20 @@ def run_daily(
                     key = f"e{i}"
                     art = _pick_text_article(e, articles)
                     urls[key] = art.url if art else ""
-                    body = fetch_fulltext(http, art.url) if art and art.role == "text" else None
+                    # Olayda text makale yoksa signal makalenin URL'si denenir: aggregator'larda
+                    # (Lobsters, HN) URL orijinal makalenin kendisi, description ise çoğu zaman
+                    # yalnızca "Comments". Paywall'lı signal'de (LWN) dönen metni summarize
+                    # metin_uyusmuyor ile drop eder.
+                    body = fetch_fulltext(http, art.url) if art else None
                     description = art.description if art else ""
                     texts[key] = body or description or e.gerekce
                     kaynak = "fulltext" if body else "description" if description else "gerekce"
-                    text_info[key] = {"baslik": e.title, "url": urls[key], "kaynak": kaynak}
+                    text_info[key] = {
+                        "baslik": e.title,
+                        "url": urls[key],
+                        "role": art.role if art else None,
+                        "kaynak": kaynak,
+                    }
             # Summarize'a giden metin: "neden önemli"deki bir iddianın kaynakta olup olmadığını
             # sonradan kontrol edebilmek için.
             store.save_artifact(

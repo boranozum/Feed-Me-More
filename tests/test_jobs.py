@@ -156,3 +156,30 @@ def test_healthcheck_reports_missing_run(settings):
         "daily_status": None,
         "ok": False,
     }
+
+
+class SignalOnlyLLM(FakeLLM):
+    """Django olayı yalnızca HN (signal) makalesinden oluşuyor; text makale yok."""
+
+    def complete_json(self, system, user, max_tokens=4096):
+        raw = super().complete_json(system, user, max_tokens)
+        if "editörüsün" in system:
+            raw["olaylar"][0]["makale_idleri"] = ["a1"]
+            raw["olaylar"][0]["en_iyi_kaynak"] = None
+        return raw
+
+
+def test_signal_only_event_gets_fulltext(settings, tmp_path, monkeypatch):
+    fetched = []
+    monkeypatch.setattr(
+        jobs, "fetch_fulltext", lambda client, url: fetched.append(url) or "Tam metin"
+    )
+    jobs.run_daily(settings, now=NOW, llm=SignalOnlyLLM())
+
+    # Aggregator'da URL orijinal makalenin kendisi; full-text oradan çekilir
+    assert fetched == ["https://djangoproject.com/x"]
+    summarize_input = json.loads(
+        (tmp_path / "runs" / "2026-12-11" / "summarize_input.json").read_text()
+    )
+    assert summarize_input["e1"]["role"] == "signal"
+    assert summarize_input["e1"]["kaynak"] == "fulltext"
