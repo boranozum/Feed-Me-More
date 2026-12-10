@@ -1,4 +1,9 @@
-# Feed Me More
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/fmm-horizontal-reversed.svg">
+    <img alt="Feed Me More" src="brand/logo/fmm-horizontal.svg" width="520">
+  </picture>
+</h1>
 
 Her sabah 07:30'da (Europe/Istanbul) kısa ve akılda kalıcı teknoloji haberlerini Telegram'a gönderen pipeline.
 
@@ -21,6 +26,7 @@ discovery lane için +1. Toplam score'u kod hesaplar; weight'ler ve threshold'la
 | `config/scoring.yaml` | Weight'ler, gündem bucket'ları, threshold, kotalar |
 | `config/profile.md` | Kişisel etki profili (ranking prompt'una gider) |
 | `infra/` | AWS CDK (Python): `FeedMeMoreStack`, `GithubOidcStack` |
+| `brand/` | Logo kiti: SVG master'lar (`build.py` ile üretilir), Telegram avatarı, web ikonları, kullanım kılavuzu |
 | `.github/workflows/` | CI (lint, test, synth, image build) ve deploy (OIDC + `cdk deploy`) |
 
 ## Lokal çalıştırma
