@@ -15,6 +15,11 @@ from feedmemore.config import AppConfig, Settings
 from feedmemore.jobs import notify_failure, run_daily, run_healthcheck
 from feedmemore.sources import check_sources
 
+# httpx her isteği INFO'da tam URL ile log'lar; Telegram bot token'ı URL'de olduğu için
+# token CloudWatch log'larına düşerdi. handler.py bu modülü import ettiği için Lambda'yı
+# da kapsar.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 JOBS = {"run-daily": ("daily", run_daily), "healthcheck": ("healthcheck", run_healthcheck)}
 
 
