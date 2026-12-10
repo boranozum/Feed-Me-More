@@ -69,11 +69,18 @@ def run_daily(
         store.save_artifact(
             day, "fetch.json", _dump({"per_source": fetched.per_source, "errors": fetched.errors})
         )
+        log.info(
+            "fetch: %d makale, %d kaynak, hatalı kaynaklar: %s",
+            len(fetched.articles),
+            len(fetched.per_source),
+            sorted(fetched.errors) or "yok",
+        )
 
         known = q.known_urls(a.url for a in fetched.articles)
         candidates = prefilter(fetched.articles, cfg.sources, known, now)
         store.save_artifact(day, "candidates.json", _dump([a.to_dict() for a in candidates]))
         articles = {a.id: a for a in candidates}
+        log.info("prefilter: %d aday (%d URL daha önce gönderilmiş)", len(candidates), len(known))
 
         selected: list[ScoredEvent] = []
         if candidates:
@@ -85,10 +92,16 @@ def run_daily(
                 events, articles, sources_by_id, cfg.scoring, cfg.edge_ids, set(cfg.category_ids)
             )
             store.save_artifact(day, "ranking.json", _dump([e.to_dict() for e in all_events]))
+            log.info(
+                "ranking: %d olay, %d seçildi: %s",
+                len(all_events),
+                len(selected),
+                "; ".join(f"{e.total:g} {e.alt_konu} {e.title}" for e in selected) or "-",
+            )
 
         items = []
         if selected:
-            texts, urls = {}, {}
+            texts, urls, text_info = {}, {}, {}
             with httpx.Client(
                 timeout=20, headers={"User-Agent": USER_AGENT}, follow_redirects=True
             ) as http:
@@ -97,9 +110,24 @@ def run_daily(
                     art = _pick_text_article(e, articles)
                     urls[key] = art.url if art else ""
                     body = fetch_fulltext(http, art.url) if art and art.role == "text" else None
-                    texts[key] = body or (art.description if art else "") or e.gerekce
+                    description = art.description if art else ""
+                    texts[key] = body or description or e.gerekce
+                    kaynak = "fulltext" if body else "description" if description else "gerekce"
+                    text_info[key] = {"baslik": e.title, "url": urls[key], "kaynak": kaynak}
+            # Summarize'a giden metin: "neden önemli"deki bir iddianın kaynakta olup olmadığını
+            # sonradan kontrol edebilmek için.
+            store.save_artifact(
+                day,
+                "summarize_input.json",
+                _dump({k: {**v, "metin": texts[k]} for k, v in text_info.items()}),
+            )
+            log.info(
+                "fulltext: %s",
+                ", ".join(f"{k}={v['kaynak']}({len(texts[k])})" for k, v in text_info.items()),
+            )
             items, raw_summary = summarize(llm, selected, texts, urls, cfg.profile, day)
             store.save_artifact(day, "summary.json", _dump(raw_summary))
+            log.info("summarize: %d/%d haber bültende", len(items), len(selected))
 
         discovery.collect_daily(q, day, secrets.github_token)
         tools = (
@@ -116,6 +144,7 @@ def run_daily(
             tg = TelegramClient(secrets.telegram_bot_token)
             for m in messages:
                 tg.send(secrets.telegram_bulletin_chat_id, m)
+            log.info("telegram: %d mesaj gönderildi", len(messages))
 
         sent_titles = {i.title for i in items}
         for e in selected:
@@ -137,6 +166,7 @@ def run_daily(
             "source_errors": fetched.errors,
         }
         q.record_run(day, "daily", "success", summary)
+        log.info("daily bitti: %s", json.dumps(summary, ensure_ascii=False, default=str))
     return summary
 
 

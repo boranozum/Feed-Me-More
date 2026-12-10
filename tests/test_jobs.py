@@ -1,6 +1,7 @@
 """Uçtan uca daily job: fetch ve full-text mock'lanır, LLM sahte, store lokal, dry run."""
 
 import dataclasses
+import json
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -106,6 +107,9 @@ def test_daily_end_to_end_dry_run(settings, tmp_path):
     runs = Path(tmp_path / "runs" / "2026-12-11")
     for name in ["candidates.json", "ranking.json", "summary.json", "message.html"]:
         assert (runs / name).exists(), name
+    summarize_input = json.loads((runs / "summarize_input.json").read_text())
+    assert summarize_input["e1"]["kaynak"] == "fulltext"
+    assert summarize_input["e1"]["metin"] == "Tam metin"
     message = (runs / "message.html").read_text()
     assert "Django 6.1 çıktı" in message
     assert "https://theverge.com/django" in message  # en_iyi_kaynak (text) linklendi
