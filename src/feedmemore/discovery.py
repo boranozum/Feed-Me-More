@@ -1,6 +1,6 @@
 """Discovery lane — "Haftanın araçları" (skill'ler, MCP server'lar, agent araçları).
 
-Tasarım: claude/mimari.md → Discovery lane.
+Tasarım: docs/mimari.md → Discovery lane.
 - Günlük (LLM'siz): GitHub Search API, MCP Registry ve HN Show HN'den adaylar + star snapshot'ları
 - Haftalık (Cuma): 7 günlük star velocity threshold'u → tek LLM call → en iyi 2-3 araç
 

@@ -5,3 +5,4 @@ infra
 tests
 .env
 **/__pycache__
+docs

@@ -1,4 +1,4 @@
-# Ranking rubric'in kod tarafı (claude/siralama-rubrigi.md).
+# Ranking rubric'in kod tarafı (docs/siralama-rubrigi.md).
 # Threshold ve kotalar ilk günlerin runs/ arşivine bakılarak tune'lanacak.
 
 weights:
