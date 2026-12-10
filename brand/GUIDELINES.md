@@ -17,9 +17,15 @@ Her sabah 07:30'da gelen bülten, o akışın kendisi.
 | `telegram/fmm-avatar-dark.png` | Koyu varyant (mürekkep zemin, vermilion çip). |
 | `web/` | favicon.ico/svg, PNG ikon seti, apple-touch, maskable, `site.webmanifest`, `head-snippet.html`. |
 | `board/` | Sunum panosu (HTML + slayt PNG'leri). |
+| `logo/expressions/` | Çipin ruh halleri: `hungry` (varsayılan), `chomp`, `sad`, `sleep`, `dead`. |
+| `stickers/` | Telegram sticker'ları (512 px, beyaz kontur) ve seti oluşturan `create_sticker_set.py`. |
+| `alerts/` | Admin uyarı görselleri: `dead` = job hatası, `sad` = bülten gönderilmemiş. |
+| `social/github-social-preview.png` | GitHub *Settings → General → Social preview* (1280×640). |
 
-Tüm SVG'ler `brand/build.py` ile üretilir; geometriyi orada değiştirip `python3 brand/build.py` çalıştır.
-Varyant/ikon export'ları logo-design skill'inin `export_variants.py` scriptiyle yapıldı.
+Tüm SVG'ler `brand/build.py` ile üretilir; geometriyi orada değiştirip `brand/render.sh` çalıştır
+(SVG'leri yeniden yazar, PNG/ICO/sticker/sunum çıktılarını render eder).
+`build.py`, paketin kullandığı dosyaları da `src/feedmemore/assets/` altına yazar
+(`message.html` favicon'u ve header logosu, uyarı PNG'leri): logo değişince onlar da güncellenir.
 
 ## Renk
 

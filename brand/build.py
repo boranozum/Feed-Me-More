@@ -1,7 +1,16 @@
 """Feed Me More logo kit üreticisi.
 
-Tüm geometri burada tanımlı; SVG master'ları `brand/logo/` altına yazar.
+Tüm geometri burada tanımlı; SVG'leri yazar:
+  brand/logo/          master'lar ve lockup'lar
+  brand/logo/expressions/  çip ifadeleri (hungry, chomp, sad, sleep, dead)
+  brand/stickers/      Telegram sticker kaynakları (beyaz kontur)
+  brand/alerts/        admin uyarı görselleri
+  brand/social/        GitHub social preview
+  src/feedmemore/assets/  paketin kullandığı dosyalar (favicon, header logosu, uyarı PNG'leri)
+
 Çalıştırma: python3 brand/build.py
+PNG/ICO çıktıları için: brand/render.sh (önce bu scripti çalıştırır, sonra logo-design
+skill'inin render/export scriptleriyle PNG, ICO, sticker, uyarı ve sunum çıktılarını üretir).
 """
 
 import math
@@ -14,6 +23,7 @@ PAPER = "#F7F3EE"
 
 
 # ---------------------------------------------------------------- geometri
+
 
 class T:
     """Uniform affine dönüşüm: önce rotate (deg, merkez), sonra scale, sonra translate."""
@@ -62,20 +72,33 @@ def rrect(x, y, w, h, r, t=ID, corners=(1, 1, 1, 1), ccw=False):
     """Yuvarlatılmış dikdörtgen; corners = (sol-üst, sağ-üst, sağ-alt, sol-alt)."""
     tl, tr, br, bl = (r * c for c in corners)
     segs = [
-        ("M", (x + tl, y)), ("L", (x + w - tr, y)), ("A", tr, (x + w, y + tr)),
-        ("L", (x + w, y + h - br)), ("A", br, (x + w - br, y + h)),
-        ("L", (x + bl, y + h)), ("A", bl, (x, y + h - bl)),
-        ("L", (x, y + tl)), ("A", tl, (x + tl, y)),
+        ("M", (x + tl, y)),
+        ("L", (x + w - tr, y)),
+        ("A", tr, (x + w, y + tr)),
+        ("L", (x + w, y + h - br)),
+        ("A", br, (x + w - br, y + h)),
+        ("L", (x + bl, y + h)),
+        ("A", bl, (x, y + h - bl)),
+        ("L", (x, y + tl)),
+        ("A", tl, (x + tl, y)),
     ]
     if ccw:
-        pts = [(x + tl, y), (x, y + tl), (x, y + h - bl), (x + bl, y + h),
-               (x + w - br, y + h), (x + w, y + h - br), (x + w, y + tr), (x + w - tr, y)]
+        pts = [
+            (x + tl, y),
+            (x, y + tl),
+            (x, y + h - bl),
+            (x + bl, y + h),
+            (x + w - br, y + h),
+            (x + w, y + h - br),
+            (x + w, y + tr),
+            (x + w - tr, y),
+        ]
         rads = [tl, None, bl, None, br, None, tr, None]
         d = "M" + P(t, *pts[0])
         for i in range(1, 8):
             prev_r = rads[i - 1]
             d += (f"A{f(prev_r * t.s)} {f(prev_r * t.s)} 0 0 0 " if prev_r else "L") + P(t, *pts[i])
-        return d + (f"A{f(tr * t.s)} {f(tr * t.s)} 0 0 0 " if tr else "L") + P(t, *pts[0]) + "Z"
+        return d + "L" + P(t, *pts[0]) + "Z"
     d = ""
     for seg in segs:
         if seg[0] == "A":
@@ -91,44 +114,85 @@ def rrect(x, y, w, h, r, t=ID, corners=(1, 1, 1, 1), ccw=False):
 def circle(cx, cy, r, t=ID, ccw=False):
     sw = 0 if ccw else 1
     rr = f(r * t.s)
-    return (f"M{P(t, cx - r, cy)}A{rr} {rr} 0 0 {sw} {P(t, cx + r, cy)}"
-            f"A{rr} {rr} 0 0 {sw} {P(t, cx - r, cy)}Z")
+    return (
+        f"M{P(t, cx - r, cy)}A{rr} {rr} 0 0 {sw} {P(t, cx + r, cy)}"
+        f"A{rr} {rr} 0 0 {sw} {P(t, cx - r, cy)}Z"
+    )
 
 
 # ---------------------------------------------------------------- rakamlar / harfler
 # Tek bir çizgi kalınlığı: s = 0.2 × yükseklik. Rakamlar ve harfler aynı aileden.
 
+
 def g_zero(x, y, h, t=ID):
     w, s = h * 0.62, h * 0.2
-    return rrect(x, y, w, h, w / 2, t) + rrect(x + s, y + s, w - 2 * s, h - 2 * s, w / 2 - s, t, ccw=True)
+    return rrect(x, y, w, h, w / 2, t) + rrect(
+        x + s, y + s, w - 2 * s, h - 2 * s, w / 2 - s, t, ccw=True
+    )
 
 
 def g_one(x, y, h, t=ID):
     s = h * 0.2
     sx = x + h * 0.22
-    return poly([(sx, y), (sx + s, y), (sx + s, y + h), (sx, y + h), (sx, y + h * 0.32),
-                 (x, y + h * 0.42), (x, y + h * 0.2)], t)
+    return poly(
+        [
+            (sx, y),
+            (sx + s, y),
+            (sx + s, y + h),
+            (sx, y + h),
+            (sx, y + h * 0.32),
+            (x, y + h * 0.42),
+            (x, y + h * 0.2),
+        ],
+        t,
+    )
 
 
 def l_F(x, y, h):
     s, w = h * 0.2, h * 0.62
-    return poly([(x, y), (x + w, y), (x + w, y + s), (x + s, y + s), (x + s, y + h * 0.42),
-                 (x + w * 0.84, y + h * 0.42), (x + w * 0.84, y + h * 0.42 + s), (x + s, y + h * 0.42 + s),
-                 (x + s, y + h), (x, y + h)]), w
+    return poly(
+        [
+            (x, y),
+            (x + w, y),
+            (x + w, y + s),
+            (x + s, y + s),
+            (x + s, y + h * 0.42),
+            (x + w * 0.84, y + h * 0.42),
+            (x + w * 0.84, y + h * 0.42 + s),
+            (x + s, y + h * 0.42 + s),
+            (x + s, y + h),
+            (x, y + h),
+        ]
+    ), w
 
 
 def l_E(x, y, h):
     s, w = h * 0.2, h * 0.62
     m = y + h * 0.42
-    return poly([(x, y), (x + w, y), (x + w, y + s), (x + s, y + s), (x + s, m), (x + w * 0.84, m),
-                 (x + w * 0.84, m + s), (x + s, m + s), (x + s, y + h - s), (x + w, y + h - s),
-                 (x + w, y + h), (x, y + h)]), w
+    return poly(
+        [
+            (x, y),
+            (x + w, y),
+            (x + w, y + s),
+            (x + s, y + s),
+            (x + s, m),
+            (x + w * 0.84, m),
+            (x + w * 0.84, m + s),
+            (x + s, m + s),
+            (x + s, y + h - s),
+            (x + w, y + h - s),
+            (x + w, y + h),
+            (x, y + h),
+        ]
+    ), w
 
 
 def l_D(x, y, h):
     s, w, r = h * 0.2, h * 0.7, h * 0.32
-    return (rrect(x, y, w, h, r, corners=(0, 1, 1, 0))
-            + rrect(x + s, y + s, w - 2 * s, h - 2 * s, r - s, corners=(0, 1, 1, 0), ccw=True)), w
+    return (
+        rrect(x, y, w, h, r, corners=(0, 1, 1, 0))
+        + rrect(x + s, y + s, w - 2 * s, h - 2 * s, r - s, corners=(0, 1, 1, 0), ccw=True)
+    ), w
 
 
 def l_O(x, y, h):
@@ -141,16 +205,30 @@ def l_M(x, y, h):
     s, w = h * 0.2, h * 0.86
     mid = x + w / 2
     v = y + h * 0.5
-    return poly([(x, y), (x + s * 1.05, y), (mid, v), (x + w - s * 1.05, y), (x + w, y), (x + w, y + h),
-                 (x + w - s, y + h), (x + w - s, y + h * 0.36), (mid, v + s * 1.15),
-                 (x + s, y + h * 0.36), (x + s, y + h), (x, y + h)]), w
+    return poly(
+        [
+            (x, y),
+            (x + s * 1.05, y),
+            (mid, v),
+            (x + w - s * 1.05, y),
+            (x + w, y),
+            (x + w, y + h),
+            (x + w - s, y + h),
+            (x + w - s, y + h * 0.36),
+            (mid, v + s * 1.15),
+            (x + s, y + h * 0.36),
+            (x + s, y + h),
+            (x, y + h),
+        ]
+    ), w
 
 
 def l_R(x, y, h):
     s, w, r = h * 0.2, h * 0.68, h * 0.3
     hb = h * 0.6
-    bowl = (rrect(x, y, w, hb, r, corners=(0, 1, 1, 0))
-            + rrect(x + s, y + s, w - 2 * s, hb - 2 * s, r - s, corners=(0, 1, 1, 0), ccw=True))
+    bowl = rrect(x, y, w, hb, r, corners=(0, 1, 1, 0)) + rrect(
+        x + s, y + s, w - 2 * s, hb - 2 * s, r - s, corners=(0, 1, 1, 0), ccw=True
+    )
     stem = poly([(x, y), (x + s, y), (x + s, y + h), (x, y + h)])
     a = s * 1.15
     yt = y + hb - s
@@ -181,48 +259,112 @@ def wordmark(text, x, y, h, track=0.16, space=0.4):
 HINGE = (224, 128)
 
 
-def chip(t, small=False):
-    """Çenesi açık çip. `t` dış dönüşüm. Ayrı path'ler döner (hepsi aynı renk)."""
-    up_t = T(rot=22, cx=HINGE[0], cy=HINGE[1]).then(t)
-    tw = 22 if small else 18          # diş genişliği
+EYES = ("angry", "sad", "closed", "x")
+
+
+def eye_shape(kind, up_t):
+    """Göz, üst çenenin koordinatlarında. Delik olarak (evenodd) çizilir."""
+    if kind == "angry":
+        # üst kenar sonuçta yatay (22° çene açısını dengeler); alt kenar çene çizgisinden ≥ 24
+        # birim yukarıda, yoksa ağızla birleşip "Z" gibi okunuyor
+        return poly(
+            [(142, 99), (184, 99 - 42 * math.tan(math.radians(22))), (184, 104), (142, 104)], up_t
+        )
+    if kind == "sad":
+        return poly([(142, 86), (184, 98), (184, 104), (142, 104)], up_t)
+    if kind == "closed":
+        return poly([(140, 97), (186, 97), (186, 104), (140, 104)], up_t)
+    if kind == "x":
+        cx, cy, r, w = 163, 92, 15, 4.5
+        bars = []
+        for a in (45, -45):
+            bt = T(rot=a, cx=cx, cy=cy).then(up_t)
+            bars.append(
+                poly([(cx - r, cy - w), (cx + r, cy - w), (cx + r, cy + w), (cx - r, cy + w)], bt)
+            )
+        return "".join(bars)
+    raise ValueError(kind)
+
+
+def chip(t, small=False, jaw=22, eye="angry", clench=False):
+    """Çenesi açık çip. `t` dış dönüşüm, `jaw` üst çenenin açılma açısı (derece).
+
+    Ayrı path'ler döner (hepsi aynı renk); evenodd gereken parça ("evenodd", d) tuple'ıdır.
+    """
+    up_t = T(rot=jaw, cx=HINGE[0], cy=HINGE[1]).then(t)
+    tw = 22 if small else 18  # diş genişliği
     th = tw / 2 * math.tan(math.radians(60))  # 60° dişler
     teeth_x = (102, 130) if small else (104, 130)
     parts = []
     # alt çene + dişler
-    parts.append(rrect(96, 128, 128, 64, 16, t, corners=(0, 0, 1, 1)))
-    for x0 in teeth_x:
-        parts.append(poly([(x0, 128.5), (x0 + tw / 2, 128.5 - th), (x0 + tw, 128.5)], t))
+    lower = rrect(96, 128, 128, 64, 16, t, corners=(0, 0, 1, 1))
+    if clench:
+        # kapalı ağızda sıkılmış dişler: alt çenede zikzak bir delik
+        xs = [104, 120, 136, 152, 168, 184]
+        up = [(x, 134 if i % 2 == 0 else 146) for i, x in enumerate(xs)]
+        lo = [(x, y + 9) for x, y in reversed(up)]
+        lower = ("evenodd", lower + poly(up + lo, t))
+    parts.append(lower)
+    if jaw > 0:
+        for x0 in teeth_x:
+            parts.append(poly([(x0, 128.5), (x0 + tw / 2, 128.5 - th), (x0 + tw, 128.5)], t))
     parts.append(circle(218, 128, 16, t))  # menteşe
-    # gırtlak: ağzın arka ucunu doldurur, böylece ağız kısa bir kama olur ve gözle "Z" oluşturmaz
-    a = math.radians(22)
-    back = 52
-    parts.append(poly([(HINGE[0] - back, 128), HINGE,
-                       (HINGE[0] - back * math.cos(a), 128 - back * math.sin(a))], t))
+    if jaw > 0:
+        # gırtlak: ağzın arka ucunu doldurur, böylece ağız kısa bir kama olur ve gözle "Z"
+        # oluşturmaz
+        a = math.radians(jaw)
+        back = 52
+        # alt kenar alt çeneye 2 birim taşar: bitişik kenarlarda antialias çizgisi oluşmasın
+        parts.append(
+            poly(
+                [
+                    (HINGE[0] - back, 128),
+                    (HINGE[0] - back + 4, 130),
+                    (HINGE[0], 130),
+                    HINGE,
+                    (HINGE[0] - back * math.cos(a), 128 - back * math.sin(a)),
+                ],
+                t,
+            )
+        )
     pins_lo = [rrect(c - 8, 191, 16, 23, 3, t) for c in (128, 160, 192)]
     pins_lo += [rrect(223, y0, 21, 16, 3, t) for y0 in (140, 164)]
     parts += pins_lo
     # üst çene (döndürülmüş) + göz deliği
-    # göz: alt kenarı çene çizgisinden ≥ 24 birim yukarıda, yoksa ağızla birleşip "Z" gibi okunuyor
-    eye = poly([(142, 99), (184, 99 - 42 * math.tan(math.radians(22))), (184, 104), (142, 104)], up_t)  # üst kenar yatay
-    parts.append(("evenodd", rrect(96, 64, 128, 64.5, 16, up_t, corners=(1, 1, 0, 0)) + eye))
-    for x0 in teeth_x:
-        x1 = x0 + 6
-        parts.append(poly([(x1, 127.5), (x1 + tw / 2, 127.5 + th), (x1 + tw, 127.5)], up_t))
+    parts.append(
+        ("evenodd", rrect(96, 64, 128, 64.5, 16, up_t, corners=(1, 1, 0, 0)) + eye_shape(eye, up_t))
+    )
+    if jaw > 0:
+        for x0 in teeth_x:
+            x1 = x0 + 6
+            parts.append(poly([(x1, 127.5), (x1 + tw / 2, 127.5 + th), (x1 + tw, 127.5)], up_t))
     parts += [rrect(c - 8, 42, 16, 23, 3, up_t) for c in (128, 160, 192)]
     parts += [rrect(223, y0, 21, 16, 3, up_t) for y0 in (84, 106)]
     return parts
 
 
 def bez(tt, p0, p1, p2):
-    return tuple((1 - tt) ** 2 * a + 2 * (1 - tt) * tt * b + tt * tt * c for a, b, c in zip(p0, p1, p2))
+    return tuple(
+        (1 - tt) ** 2 * a + 2 * (1 - tt) * tt * b + tt * tt * c
+        for a, b, c in zip(p0, p1, p2, strict=True)
+    )
 
 
 def bez_tan(tt, p0, p1, p2):
-    return tuple(2 * (1 - tt) * (b - a) + 2 * tt * (c - b) for a, b, c in zip(p0, p1, p2))
+    return tuple(
+        2 * (1 - tt) * (b - a) + 2 * tt * (c - b) for a, b, c in zip(p0, p1, p2, strict=True)
+    )
 
 
-STREAM = [(0.0, "sq", 6), (0.1, "sq", 8), (0.21, "1", 15), (0.37, "0", 18), (0.54, "1", 21),
-          (0.71, "1", 24), (0.89, "0", 27)]
+STREAM = [
+    (0.0, "sq", 6),
+    (0.1, "sq", 8),
+    (0.21, "1", 15),
+    (0.37, "0", 18),
+    (0.54, "1", 21),
+    (0.71, "1", 24),
+    (0.89, "0", 27),
+]
 
 
 def stream(p0, p1, p2, t=ID):
@@ -251,6 +393,51 @@ def full_mark(t=ID):
     return chip(ct) + stream((12, 22), (30, 118), (mx, my), t)
 
 
+def g_z(x, y, h, t=ID):
+    s, w = h * 0.2, h * 0.7
+    return poly(
+        [
+            (x, y),
+            (x + w, y),
+            (x + w, y + s),
+            (x + s * 1.4, y + h - s),
+            (x + w, y + h - s),
+            (x + w, y + h),
+            (x, y + h),
+            (x, y + h - s),
+            (x + w - s * 1.4, y + s),
+            (x, y + s),
+        ],
+        t,
+    )
+
+
+def expression(name, t=ID):
+    """Çipin ruh halleri. Hepsi 256×256 tasarım alanında, fit() ile yerleştirilir."""
+    ct = T(tx=26, ty=48, s=0.84).then(t)
+    if name == "hungry":
+        return full_mark(t)
+    if name == "chomp":
+        # ağız neredeyse kapalı, gözler mutlu kısık; ağızdan bit kırıntıları dökülüyor
+        crumbs = [
+            rrect(98, 178, 9, 9, 0, t),
+            rrect(84, 196, 7, 7, 0, t),
+            g_zero(70, 150, 18, T(rot=-20, cx=76, cy=159).then(t)),
+            g_one(98, 140, 15, T(rot=15, cx=102, cy=147).then(t)),
+        ]
+        return chip(ct, jaw=0, eye="closed", clench=True) + crumbs
+    if name == "sad":
+        return chip(ct, jaw=0, eye="sad") + [g_zero(60, 196, 16, T(rot=90, cx=65, cy=204).then(t))]
+    if name == "sleep":
+        return chip(ct, jaw=0, eye="closed") + [g_z(70, 70, 22, t), g_z(40, 30, 30, t)]
+    if name == "dead":
+        return chip(ct, jaw=14, eye="x") + [rrect(82, 200, 8, 8, 0, t), rrect(64, 210, 6, 6, 0, t)]
+    raise ValueError(name)
+
+
+EXPRESSIONS = {"hungry": "😤", "chomp": "😋", "sad": "😢", "sleep": "😴", "dead": "💀"}
+
+
 def small_mark(t=ID):
     """Yalnız çip, küçük boyutlar için (favicon, sohbet listesi)."""
     # çipin kutusu yaklaşık x 96–246, y 28–214 → 256 alana ortala
@@ -258,6 +445,7 @@ def small_mark(t=ID):
 
 
 # ---------------------------------------------------------------- SVG yazımı
+
 
 def paths_svg(parts, fill):
     out = []
@@ -272,23 +460,48 @@ def paths_svg(parts, fill):
 def svg(w, h, body, title="Feed Me More logo", bg=None, bg_shape="rect"):
     back = ""
     if bg:
-        back = (f'<rect width="{w}" height="{h}" fill="{bg}"/>' if bg_shape == "rect"
-                else f'<circle cx="{w / 2}" cy="{h / 2}" r="{w / 2}" fill="{bg}"/>')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {f(w)} {f(h)}" role="img">\n'
-            f"  <title>{title}</title>\n  {back}\n  {body}\n</svg>\n")
+        back = (
+            f'<rect width="{w}" height="{h}" fill="{bg}"/>'
+            if bg_shape == "rect"
+            else f'<circle cx="{w / 2}" cy="{h / 2}" r="{w / 2}" fill="{bg}"/>'
+        )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {f(w)} {f(h)}" role="img">\n'
+        f"  <title>{title}</title>\n  {back}\n  {body}\n</svg>\n"
+    )
 
 
-def write(name, content):
-    (OUT / name).write_text(content)
-    print("wrote", OUT / name)
+def sticker_body(parts, stroke=18):
+    """Beyaz konturlu sticker: koyu temada da görünür. Kontur katmanı delikleri doldurur."""
+    outline = []
+    for p in parts:
+        d = p[1] if isinstance(p, tuple) else p
+        outline.append(f'<path d="{d}"/>')
+    return (
+        f'<g fill="{PAPER}" stroke="{PAPER}" stroke-width="{stroke}" stroke-linejoin="round">'
+        + "".join(outline)
+        + "</g>\n  "
+        + paths_svg(parts, INK)
+    )
+
+
+def write(name, content, base=None):
+    target = (base or OUT) / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content)
+    print("wrote", target)
 
 
 def bbox_of(parts):
     import re
+
     xs, ys = [], []
     for p in parts:
         d = p[1] if isinstance(p, tuple) else p
-        nums = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", re.sub(r"A[\d. ]+? [\d.]+ 0 0 [01] ", " ", d))]
+        nums = [
+            float(n)
+            for n in re.findall(r"-?\d+(?:\.\d+)?", re.sub(r"A[\d. ]+? [\d.]+ 0 0 [01] ", " ", d))
+        ]
         xs += nums[0::2]
         ys += nums[1::2]
     return min(xs), min(ys), max(xs), max(ys)
@@ -330,14 +543,14 @@ def main():
         for wi, d in letters:
             # harfleri (x, y)'ye kaydır
             import re
+
             nums = iter(re.split(r"(-?\d+(?:\.\d+)?)", d))
             res, k = "", 0
-            mode = ""
             arc_left = 0
             for tok in nums:
                 if re.fullmatch(r"-?\d+(?:\.\d+)?", tok or "x"):
                     v = float(tok)
-                    if arc_left > 2:      # A rx ry rot large sweep → 5 sayı dönüşümsüz
+                    if arc_left > 2:  # A rx ry rot large sweep → 5 sayı dönüşümsüz
                         res += tok
                     else:
                         res += f(v + (x if k % 2 == 0 else y))
@@ -358,8 +571,7 @@ def main():
 
     # --- yatay lockup: sembol yüksekliği 256 tuvalinde 3.2 × cap
     H = 256
-    sym_h = 3.4 * cap * (H / (3.4 * cap))  # sembol tam yükseklik
-    s_cap = H / 3.4   # yüksekliğe göre ölçek: wordmark cap = 256/3.4
+    s_cap = H / 3.4  # yüksekliğe göre ölçek: wordmark cap = 256/3.4
     gap = s_cap * 0.7
     wscale = s_cap / cap
     lw = H + gap + ww * wscale
@@ -368,12 +580,16 @@ def main():
         sp = fit(full_mark, (0, 0, H, H), pad=4)
         wy = (H - s_cap) / 2 + 6
         body = paths_svg(sp, fill_sym)
-        g = f'<g transform="translate({f(H + gap)} {f(wy)}) scale({f(wscale)})">{wm_body(0, 0, colors)}</g>'
+        tr = f"translate({f(H + gap)} {f(wy)}) scale({f(wscale)})"
+        g = f'<g transform="{tr}">{wm_body(0, 0, colors)}</g>'
         return body + "\n  " + g
 
     write("fmm-horizontal.svg", svg(lw, H, lockup_h(INK, [INK, INK, VERMILION])))
     write("fmm-horizontal-ink.svg", svg(lw, H, lockup_h(INK, [INK] * 3)))
-    write("fmm-horizontal-on-dark.svg", svg(lw, H, lockup_h(VERMILION, [PAPER, PAPER, VERMILION]), bg=INK))
+    write(
+        "fmm-horizontal-on-dark.svg",
+        svg(lw, H, lockup_h(VERMILION, [PAPER, PAPER, VERMILION]), bg=INK),
+    )
     write("fmm-horizontal-reversed.svg", svg(lw, H, lockup_h(VERMILION, [PAPER, PAPER, VERMILION])))
     write("fmm-horizontal-on-vermilion.svg", svg(lw, H, lockup_h(INK, [INK] * 3), bg=VERMILION))
 
@@ -388,9 +604,55 @@ def main():
         return paths_svg(sp, fill_sym) + "\n  " + g
 
     write("fmm-stacked.svg", svg(SW, sh, lockup_v(INK, [INK, INK, VERMILION])))
-    write("fmm-stacked-on-dark.svg", svg(SW, sh, lockup_v(VERMILION, [PAPER, PAPER, VERMILION]), bg=INK))
+    write(
+        "fmm-stacked-on-dark.svg",
+        svg(SW, sh, lockup_v(VERMILION, [PAPER, PAPER, VERMILION]), bg=INK),
+    )
     write("fmm-stacked-reversed.svg", svg(SW, sh, lockup_v(VERMILION, [PAPER, PAPER, VERMILION])))
     write("fmm-stacked-on-vermilion.svg", svg(SW, sh, lockup_v(INK, [INK] * 3), bg=VERMILION))
+
+    # --- ifadeler
+    for name in EXPRESSIONS:
+        ex = fit(lambda t, n=name: expression(n, t), (0, 0, 256, 256), pad=10)
+        write(
+            f"expressions/fmm-{name}.svg",
+            svg(256, 256, paths_svg(ex, INK), title=f"Feed Me More: {name}"),
+        )
+
+    # --- Telegram sticker kaynakları: 512 kenar, şeffaf zemin, beyaz kontur
+    root = Path(__file__).parent
+    for name in EXPRESSIONS:
+        ex = fit(lambda t, n=name: expression(n, t), (0, 0, 256, 256), pad=16)
+        write(
+            f"fmm-{name}.svg",
+            svg(256, 256, sticker_body(ex), title=f"Feed Me More: {name}"),
+            base=root / "stickers",
+        )
+
+    # --- admin uyarı görselleri: vermilion zemin, mürekkep çip
+    for name, expr in (("alert-failure", "dead"), ("alert-missing", "sad")):
+        ex = fit(lambda t, n=expr: expression(n, t), (0, 0, 256, 256), pad=40, optical=-0.01)
+        write(f"{name}.svg", svg(256, 256, paths_svg(ex, INK), bg=VERMILION), base=root / "alerts")
+
+    # --- GitHub social preview (1280×640). Metin raster çıktıya render edilir.
+    lock_w, lock_h = 900, 900 * H / lw
+    sx = lock_w / lw
+    lx, ly = (1280 - lock_w) / 2, 210
+    social = (
+        f'<g transform="translate({f(lx)} {f(ly)}) scale({f(sx)})">'
+        + lockup_h(VERMILION, [PAPER, PAPER, VERMILION])
+        + "</g>\n  "
+        f'<text x="640" y="{f(ly + lock_h + 70)}" text-anchor="middle" fill="{PAPER}" '
+        'fill-opacity="0.72" font-family="SF Mono, Menlo, Consolas, monospace" font-size="30">'
+        "Her sabah 07:30 · kısa teknoloji bülteni · Telegram</text>\n  "
+        f'<rect x="0" y="628" width="1280" height="12" fill="{VERMILION}"/>'
+    )
+    write("github-social-preview.svg", svg(1280, 640, social, bg=INK), base=root / "social")
+
+    # --- paketin kullandığı dosyalar
+    assets = root.parent / "src" / "feedmemore" / "assets"
+    write("fmm-favicon.svg", svg(256, 256, paths_svg(sml, INK), bg=VERMILION), base=assets)
+    write("fmm-horizontal.svg", svg(lw, H, lockup_h(INK, [INK, INK, VERMILION])), base=assets)
 
     # --- sunum için: renkli sembol karoları
     write("fmm-symbol-vermilion.svg", svg(256, 256, paths_svg(sym, VERMILION)))
