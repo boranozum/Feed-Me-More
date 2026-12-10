@@ -7,7 +7,10 @@ yalnızca CDK bootstrap role'lerini (cdk-*) assume edebilir; asıl yetkiler Clou
 tarafında kalır.
 
 Job'da `environment:` tanımlıysa GitHub OIDC token'ının `sub` claim'i branch yerine
-environment'ı taşır (`repo:<repo>:environment:<env>`). Deploy workflow'u `production`
+environment'ı taşır. Repo GitHub'ın immutable subject formatını kullanıyor: owner ve repo
+adının yanında sayısal id'leri de var (`repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:<env>`).
+Repo adı değişse ya da silinip başkası aynı adı alsa bile id tutmaz. Prefix'i görmek için:
+`gh api repos/<repo>/actions/oidc/customization/sub` → `sub_claim_prefix`. Deploy workflow'u `production`
 environment'ını kullandığı için trust policy de ona göre; environment'ın "Deployment branches"
 ayarı yalnızca `main` olmalı.
 """
@@ -27,13 +30,13 @@ class GithubOidcStack(Stack):
         scope: Construct,
         construct_id: str,
         *,
-        repo: str,
+        subject_prefix: str,
         environment: str = "production",
         **kwargs,
     ):
         super().__init__(scope, construct_id, **kwargs)
 
-        subject = f"repo:{repo}:environment:{environment}"
+        subject = f"{subject_prefix}:environment:{environment}"
         provider = iam.OpenIdConnectProvider(
             self, "GithubProvider", url=GITHUB_OIDC_URL, client_ids=["sts.amazonaws.com"]
         )
