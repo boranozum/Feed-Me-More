@@ -2,7 +2,7 @@
   "app": "python3 app.py",
   "context": {
     "region": "eu-central-1",
-    "githubRepo": "boranozum/Feed-Me-More",
+    "githubOidcSubjectPrefix": "repo:boranozum@62467715/Feed-Me-More@1488445710",
     "secretsParameter": "/feedmemore/secrets",
     "bedrockModelId": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
     "dailyCron": "cron(30 7 * * ? *)",

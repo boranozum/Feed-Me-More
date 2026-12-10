@@ -16,7 +16,7 @@ GithubOidcStack(
     app,
     "GithubOidcStack",
     env=env,
-    repo=app.node.try_get_context("githubRepo") or "boranozum/Feed-Me-More",
+    subject_prefix=app.node.try_get_context("githubOidcSubjectPrefix"),
 )
 
 cdk.Tags.of(app).add("project", "feed-me-more")
