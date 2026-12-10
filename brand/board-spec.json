@@ -1,0 +1,34 @@
+{
+  "brand": "Feed Me More",
+  "tagline": "Daily tech bulletin, 07:30",
+  "brief": "A daily tech-news bulletin bot on Telegram. Assertive, hungry for data, clearly tech. The mark has to work as a round Telegram avatar first.",
+  "adjectives": ["assertive", "hungry", "tech", "playful"],
+  "criteria": "Success: stands out among the blue avatars in Telegram, readable at chat-list size, works in one colour.",
+  "industry": "software",
+  "mockups": ["app-icon", "readme", "terminal", "sticker", "social", "favicon-tab"],
+  "brand_color": "#FF4A1C",
+  "tile_color": "#FF4A1C",
+  "greyscale": false,
+  "final": true,
+  "concepts": [
+    {
+      "name": "Chip Chomper",
+      "symbol": "logo/fmm-symbol.svg",
+      "lockup": "logo/fmm-horizontal.svg",
+      "stacked": "logo/fmm-stacked.svg",
+      "avatar": "logo/fmm-avatar.svg",
+      "symbol_on_tile": "logo/fmm-symbol.svg",
+      "symbol_on_dark": "logo/fmm-symbol-vermilion.svg",
+      "lockup_on_dark": "logo/fmm-horizontal-reversed.svg",
+      "stacked_on_dark": "logo/fmm-stacked-reversed.svg",
+      "idea": "A chip opens its jaw and swallows a stream of 1s and 0s: a machine that demands to be fed.",
+      "rationale": [
+        "Tech (the chip) and attitude (teeth, angry eye) in one shape",
+        "The stream of bits grows as it reaches the mouth: news flowing in every morning",
+        "Vermilion is the opposite of Telegram blue, so the avatar stands out in the chat list",
+        "Custom wordmark built from the same strokes as the 1s and 0s"
+      ]
+    }
+  ],
+  "recommendation": "Use the full mark (chip + stream) as the bot's profile photo; use the chip-only cut for favicons and anything under 48 px."
+}
