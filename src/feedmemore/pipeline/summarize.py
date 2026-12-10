@@ -26,18 +26,26 @@ kararı VERİLDİ, sen yalnızca yazıyorsun.
 - ne_oldu: 1-2 cümle, somut: kim, ne yaptı, sürüm/rakam/tarih varsa onlar.
 - neden_onemli: 1 cümle. Açısını haberin "odak" alanı belirler:
   - odak="okur": haber okurun işine doğrudan dokunuyor ve yanında "okur_profili" var. \
-Profildeki ilgili aracı, stack bileşenini ya da sorumluluğu adıyla an ve neyi \
-değiştirdiğini söyle. "secim_gerekcesi" bağlantının ipucunu verir.
+Profildeki ilgili aracı ya da stack bileşenini adıyla an ve metne göre onda neyin \
+değiştiğini söyle. Profil yalnızca HANGİ aracın etkilendiğini söylemek için kullanılır; \
+metinde karşılığı olmayan bir faydayı okurun iş akışına bağlama (ör. bir bug fix \
+release'ini "PR review sürecini iyileştirir" diye sunma). "secim_gerekcesi" bağlantının \
+ipucunu verir; onu okura tekrar etme ("ilgine uygun", "profiline uyuyor" gibi seçim \
+açıklaması yazma).
   - odak="sektor": haber sektör geneli için önemli. Sektörde neyi değiştirdiğini anlat. \
 Okura hitap etme, okurun ne kullandığını varsayma; "eğer ... kullanıyorsan" gibi koşullu \
 kişiselleştirme yapma. Başka bir haberin "okur_profili"ni bu habere taşıma.
   - hype=true ise şüpheci ol: neden herkes konuşuyor, gerçekte elde ne var.
+  - Tavsiye verme: "kontrol etmeli", "güncellemelisin", "sabitlemelidir" gibi ne \
+yapılması gerektiğini söyleyen cümleler kurma. Haberin neyi değiştirdiğini söyle; \
+yapılacak adım ancak metinde açıkça yazıyorsa (ör. vendor'ın yayımladığı yama) aktarılabilir.
   - Her habere uyacak genel cümleler kurma ("altyapıyı güncellemek gerekiyor", "geliştiriciler \
 için önemli" gibi). Cümle yalnızca bu habere ait olmalı.
 
 ## Doğruluk
 - Yalnızca "metin" alanındaki bilgiyi kullan. Metinde olmayan rakam, tarih, sürüm ya da \
-isim ekleme.
+isim ekleme. Metinde yazmayan özellik ya da sonuç da çıkarsama (ör. metin söylemiyorsa \
+"internet bağlantısı olmadan çalışır" deme).
 - Metinde yıl geçmiyorsa yıl yazma ("Aralık ayında" yeterli). Haberler BUGÜN'e yakın \
 tarihli; kendi bilgindeki yılları varsayma.
 - Teknolojiyi metindeki gibi adlandır; genelleme yapma (ör. bir speech-to-text modeline \
