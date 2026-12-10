@@ -183,3 +183,42 @@ def test_signal_only_event_gets_fulltext(settings, tmp_path, monkeypatch):
     )
     assert summarize_input["e1"]["role"] == "signal"
     assert summarize_input["e1"]["kaynak"] == "fulltext"
+
+
+class AlertTelegram:
+    sent: list = []
+
+    def __init__(self, token, fail_photo=False):
+        self.fail_photo = fail_photo
+
+    def send_photo(self, chat_id, photo, caption=""):
+        if self.fail_photo:
+            raise RuntimeError("sendPhoto patladı")
+        assert photo.startswith(b"\x89PNG")  # paketle gelen gerçek görsel
+        self.sent.append(("photo", chat_id, caption))
+
+    def send(self, chat_id, text):
+        self.sent.append(("text", chat_id, text))
+
+
+def test_failure_alert_sends_dead_chip_with_escaped_caption(settings, monkeypatch):
+    AlertTelegram.sent = []
+    monkeypatch.setattr(jobs, "TelegramClient", AlertTelegram)
+    settings = dataclasses.replace(settings, dry_run=False)
+
+    jobs.notify_failure(settings, "daily", ValueError("beklenen <tag> yok"))
+    [(kind, chat, caption)] = AlertTelegram.sent
+    assert (kind, chat) == ("photo", "2")
+    assert "<code>daily</code>" in caption
+    assert "&lt;tag&gt;" in caption
+
+
+def test_alert_falls_back_to_text_when_photo_fails(settings, monkeypatch):
+    AlertTelegram.sent = []
+    monkeypatch.setattr(jobs, "TelegramClient", lambda token: AlertTelegram(token, fail_photo=True))
+    settings = dataclasses.replace(settings, dry_run=False)
+
+    jobs.run_healthcheck(settings, now=NOW)  # bugün run yok → uyarı
+    [(kind, chat, text)] = AlertTelegram.sent
+    assert (kind, chat) == ("text", "2")
+    assert "gönderilmemiş" in text

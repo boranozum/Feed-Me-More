@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 from datetime import datetime
@@ -11,7 +12,13 @@ import httpx
 
 from feedmemore import discovery
 from feedmemore.config import AppConfig, Settings, load_secrets
-from feedmemore.delivery.telegram import TelegramClient, render_sections, split_messages
+from feedmemore.delivery.telegram import (
+    TelegramClient,
+    asset,
+    render_preview_html,
+    render_sections,
+    split_messages,
+)
 from feedmemore.llm import BedrockClient, LLMClient
 from feedmemore.models import Article, Bulletin, ScoredEvent
 from feedmemore.pipeline.fulltext import fetch_fulltext
@@ -145,7 +152,7 @@ def run_daily(
 
         bulletin = Bulletin(date=now.strftime("%d.%m.%Y"), items=items, tools=tools)
         messages = split_messages(render_sections(bulletin))
-        store.save_artifact(day, "message.html", "\n\n---\n\n".join(messages))
+        store.save_artifact(day, "message.html", render_preview_html(messages, bulletin.date))
 
         if settings.dry_run:
             log.info("dry run: %d mesaj gönderilmedi", len(messages))
@@ -188,13 +195,28 @@ def run_healthcheck(settings: Settings, now: datetime | None = None) -> dict:
     ok = status == "success"
     if not ok and not settings.dry_run:
         secrets = load_secrets(settings)
-        TelegramClient(secrets.telegram_bot_token).send(
+        send_admin_alert(
+            TelegramClient(secrets.telegram_bot_token),
             secrets.telegram_admin_chat_id,
-            f"⚠️ Feed Me More: {day} bülteni gönderilmemiş görünüyor "
-            f"(durum: {status or 'kayıt yok'}). "
+            "alert-missing.png",
+            f"⚠️ <b>Feed Me More</b>: {day} bülteni gönderilmemiş görünüyor "
+            f"(durum: {html.escape(status or 'kayıt yok')}). "
             "CloudWatch log'larına bakmak gerekiyor.",
         )
     return {"day": day, "daily_status": status, "ok": ok}
+
+
+def send_admin_alert(tg: TelegramClient, chat_id: str, image: str, caption: str) -> None:
+    """Uyarıyı çip görseliyle gönderir (ölü çip: hata, üzgün çip: bülten yok).
+
+    Görsel gönderilemezse (dosya eksik, sendPhoto hatası) aynı metni düz mesaj olarak dener:
+    uyarının kendisi görselden önemli.
+    """
+    try:
+        tg.send_photo(chat_id, asset(image), caption)
+    except Exception:
+        log.warning("görselli uyarı gönderilemedi, düz mesaja düşülüyor", exc_info=True)
+        tg.send(chat_id, caption)
 
 
 def notify_failure(settings: Settings, job: str, error: Exception) -> None:
@@ -203,9 +225,13 @@ def notify_failure(settings: Settings, job: str, error: Exception) -> None:
         return
     try:
         secrets = load_secrets(settings)
-        TelegramClient(secrets.telegram_bot_token).send(
+        send_admin_alert(
+            TelegramClient(secrets.telegram_bot_token),
             secrets.telegram_admin_chat_id,
-            f"❌ Feed Me More `{job}` job'ı başarısız: {type(error).__name__}: {str(error)[:300]}",
+            "alert-failure.png",
+            # hata metni '<' gibi karakterler içerebilir; parse_mode HTML olduğu için escape şart
+            f"❌ <b>Feed Me More</b> <code>{html.escape(job)}</code> job'ı başarısız: "
+            f"{html.escape(type(error).__name__)}: {html.escape(str(error)[:300])}",
         )
     except Exception:
         log.exception("hata bildirimi gönderilemedi")

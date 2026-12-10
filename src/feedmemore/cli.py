@@ -9,6 +9,7 @@ import argparse
 import dataclasses
 import json
 import logging
+import os
 import sys
 
 from feedmemore.config import AppConfig, Settings
@@ -19,6 +20,35 @@ from feedmemore.sources import check_sources
 # token CloudWatch log'larına düşerdi. handler.py bu modülü import ettiği için Lambda'yı
 # da kapsar.
 logging.getLogger("httpx").setLevel(logging.WARNING)
+
+# Çenesi açık çip, bit akışını yutuyor (brand/ altındaki logonun metin hali).
+# {c} çip rengi, {d} sönük, {m} vurgu, {r} sıfırlama.
+BANNER = """\
+{c}               ╭┴──┴──┴╮{r}
+{d}  ▪ ▪ 1 0 1 1 0 {c}╲▼▼  ◣ ├─{r}   {b}FEED ME {m}MORE{r}
+{c}                ╱▲▲    ├─{r}   {d}her sabah 07:30 · teknoloji bülteni{r}
+{c}               ╰┬──┬──┬╯{r}
+"""
+
+
+def print_banner(stream=None) -> None:
+    """Yalnızca terminalde (TTY) gösterilir: Lambda log'larına ve pipe'lanan çıktıya düşmez.
+    Stdout JSON'a ayrıldığı için stderr'e yazar. NO_COLOR tanımlıysa renksiz."""
+    stream = stream or sys.stderr
+    if not stream.isatty():
+        return
+    if os.environ.get("NO_COLOR"):
+        codes = dict.fromkeys("cdmbr", "")
+    else:
+        codes = {
+            "c": "\033[38;2;255;74;28m",  # vermilion
+            "d": "\033[2m",
+            "m": "\033[1;38;2;255;74;28m",
+            "b": "\033[1m",
+            "r": "\033[0m",
+        }
+    stream.write(BANNER.format(**codes) + "\n")
+
 
 JOBS = {"run-daily": ("daily", run_daily), "healthcheck": ("healthcheck", run_healthcheck)}
 
@@ -41,6 +71,7 @@ def main(argv: list[str] | None = None) -> int:
         "--all", action="store_true", help="check-sources: enabled olmayanları da kontrol et"
     )
     args = parser.parse_args(argv)
+    print_banner()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = Settings.from_env()

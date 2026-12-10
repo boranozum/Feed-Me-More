@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 import html
+from importlib.resources import files
+from urllib.parse import quote
 
 import httpx
 
 from feedmemore.models import Bulletin, BulletinItem
 
 TELEGRAM_LIMIT = 4096
-API = "https://api.telegram.org/bot{token}/sendMessage"
+CAPTION_LIMIT = 1024
+API = "https://api.telegram.org/bot{token}"
+
+
+def asset(name: str) -> bytes:
+    """Paketle gelen marka dosyaları (brand/build.py üretir)."""
+    return files("feedmemore").joinpath("assets", name).read_bytes()
 
 
 def _render_item(i: int, item: BulletinItem) -> str:
@@ -57,14 +65,63 @@ def split_messages(blocks: list[str], limit: int = TELEGRAM_LIMIT) -> list[str]:
     return messages
 
 
+def render_preview_html(messages: list[str], date: str) -> str:
+    """Gönderilecek mesajların tarayıcıda açılabilen önizlemesi (`message.html` artifact'i).
+
+    Telegram HTML'i (b, i, a, code) tarayıcıda da geçerli; satır sonları pre-wrap ile korunur.
+    """
+    favicon = quote(asset("fmm-favicon.svg").decode("utf-8"))
+    logo = asset("fmm-horizontal.svg").decode("utf-8")
+    bubbles = "\n".join(f'<div class="msg">{m}</div>' for m in messages)
+    return f"""<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Feed Me More · {html.escape(date)}</title>
+<link rel="icon" href="data:image/svg+xml,{favicon}">
+<style>
+  body {{ margin: 0; background: #e7ebf0; font: 15px/1.45 -apple-system, "Segoe UI", sans-serif;
+         color: #14110F; }}
+  header {{ background: #14110F; padding: 14px 20px; }}
+  header svg {{ height: 34px; width: auto; display: block; }}
+  header svg path[fill="#14110F"] {{ fill: #F7F3EE; }}
+  main {{ max-width: 560px; margin: 24px auto; padding: 0 16px; }}
+  .msg {{ background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+          white-space: pre-wrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }}
+  a {{ color: #FF4A1C; }}
+  .meta {{ color: #6b7280; font-size: 12px; margin-bottom: 10px; }}
+</style>
+</head>
+<body>
+<header>{logo}</header>
+<main>
+<div class="meta">{len(messages)} mesaj · {html.escape(date)}</div>
+{bubbles}
+</main>
+</body>
+</html>
+"""
+
+
 class TelegramClient:
     def __init__(self, token: str, client: httpx.Client | None = None):
-        self.url = API.format(token=token)
+        self.base = API.format(token=token)
         self.client = client or httpx.Client(timeout=20)
+
+    def send_photo(self, chat_id: str, photo: bytes, caption: str = "") -> None:
+        """PNG gönderir; caption HTML, Telegram sınırında (1024) kırpılır."""
+        if len(caption) > CAPTION_LIMIT:
+            caption = caption[: CAPTION_LIMIT - 1] + "…"
+        resp = self.client.post(
+            f"{self.base}/sendPhoto",
+            data={"chat_id": chat_id, "caption": caption, "parse_mode": "HTML"},
+            files={"photo": ("feedmemore.png", photo, "image/png")},
+        )
+        resp.raise_for_status()
 
     def send(self, chat_id: str, text: str) -> None:
         resp = self.client.post(
-            self.url,
+            f"{self.base}/sendMessage",
             json={
                 "chat_id": chat_id,
                 "text": text,

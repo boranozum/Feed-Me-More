@@ -61,6 +61,8 @@ Secrets come from a single JSON SecureString in SSM (`FMM_SECRETS_PARAMETER`) on
 
 **Discovery lane** (`discovery.py`): only a stub. `collect_daily` and `weekly_tools` are TODOs. The DB tables (`star_snapshots`, `shown_repos`) and the Friday wiring in `run_daily` already exist.
 
+**Brand** (`brand/`): the logo kit. `brand/build.py` generates every SVG from code, including `src/feedmemore/assets/` (favicon and header logo for the `message.html` preview, chip images for the admin alerts). `brand/render.sh` re-renders the PNGs. Admin alerts go out with `send_photo` and fall back to text if that fails. `brand/GUIDELINES.md` covers usage.
+
 **Infra** (`infra/`, CDK Python): `FeedMeMoreStack` has the Docker Lambda, the S3 state bucket (versioned; `runs/` expires after 180 days), EventBridge Scheduler schedules for daily and healthcheck (Istanbul timezone), an error alarm and a monthly budget. `GithubOidcStack` is deployed once by hand. Tunables are context values in `infra/cdk.json`.
 
 ## Design docs
