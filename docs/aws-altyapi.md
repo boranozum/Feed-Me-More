@@ -1,6 +1,6 @@
 # Feed Me More — AWS altyapısı (v1)
 
-Son güncelleme: 9 Aralık 2026
+Son güncelleme: 10 Aralık 2026
 
 Mimari: `mimari.md` · Diyagram: https://claude.ai/artifact/5KnyLA2YTJ4cpJ1w2n74Vs
 
@@ -8,24 +8,28 @@ Mimari: `mimari.md` · Diyagram: https://claude.ai/artifact/5KnyLA2YTJ4cpJ1w2n74
 | Konu | Karar |
 |---|---|
 | Çalışma ortamı | AWS: Lambda (container image) + EventBridge Scheduler + S3'te SQLite |
-| LLM erişimi | Amazon Bedrock, Claude Haiku 5.5, IAM ile (API key yok). Quota gelene kadar lokal dry run'lar Haiku 4.5 ile (bkz. Bedrock quota durumu) |
+| LLM erişimi | Amazon Bedrock, Claude Haiku 5.5, IAM ile (API key yok). Quota gelene kadar deploy edilen Lambda ve lokal dry run'lar Haiku 4.5 ile (bkz. Bedrock quota durumu) |
 | Inference profile | `global.` (9 Aralık'ta `eu.` test edildi, stabilite kazancı yok) |
 | Teslim saati | 07:30 `Europe/Istanbul` |
 | Repo | GitHub |
 | CI/CD | GitHub Actions — yalnızca push/PR ile tetiklenen test ve deploy; zamanlama EventBridge Scheduler'da (Actions'ın schedule trigger'ı kullanılmıyor) |
 | IaC | AWS CDK (Python) |
 
-## Uygulama durumu (9 Aralık)
-- Bütün iş `feat/initial-skeleton` branch'inde (`main`'in 8 commit önünde; son 5'i push edilmedi). `main`'e merge deploy'u tetikler.
-- `healthcheck` job'ı ve 08:30 schedule'ı, Lambda `Errors` alarmı → SNS topic ve aylık budget kodda ve CDK'da var.
-- E-posta tarafı henüz bağlı değil: SNS e-posta aboneliği ve budget yalnızca `alertEmail` context'i verildiğinde oluşur. Deploy workflow'u bunu GitHub Actions variable'ı `ALERT_EMAIL`'dan geçirir; bu variable henüz tanımlı değil. Tanımlanmazsa alarm kimseye ulaşmaz ve budget hiç oluşmaz.
-- Deploy için GitHub'da `AWS_DEPLOY_ROLE_ARN` secret'ı da henüz yok; merge'den önce `GithubOidcStack` deploy edilip secret tanımlanmalı.
+## Uygulama durumu (10 Aralık)
+- `feat/initial-skeleton` `main`'e merge edildi (PR #1) ve `FeedMeMoreStack` GitHub Actions üzerinden deploy edildi. Daily (07:30) ve healthcheck (08:30) schedule'ları açık; ilk gerçek bülten 11 Aralık sabahı.
+- `GithubOidcStack` elle deploy edildi. GitHub'da `production` environment'ı var (deployment branch: yalnızca `main`); `AWS_DEPLOY_ROLE_ARN` bu environment'ın secret'ı, `ALERT_EMAIL` repo variable'ı.
+- SNS e-posta aboneliği onaylı; aylık budget oluştu.
+- SSM `/feedmemore/secrets` parametresi tanımlı (`github_token` boş; yalnızca discovery lane kullanacak). Deploy edilen Lambda'da healthcheck elle çalıştırıldı: SSM'den okuma ve Telegram gönderimi çalışıyor.
+- Ana bülten şimdilik Boran'ın özel chat'ine gidiyor (`telegram_bulletin_chat_id` = admin chat). Kanala geçmek için yalnızca SSM'deki değer değişir.
+
+### İlk deploy'da çıkan sorun
+Deploy job'ı `Not authorized to perform sts:AssumeRoleWithWebIdentity` ile düştü. Repo GitHub'ın immutable subject formatını kullanıyor: OIDC token'ının `sub` claim'i adların yanında sayısal id'leri de taşıyor (`repo:boranozum@62467715/Feed-Me-More@1488445710:environment:production`). Trust policy eski formatı (`repo:boranozum/Feed-Me-More:...`) beklediği için eşleşmedi. Prefix artık `infra/cdk.json` → `githubOidcSubjectPrefix`'ten geliyor; doğru değer `gh api repos/<repo>/actions/oidc/customization/sub` → `sub_claim_prefix`. Bu format repo adı değişse ya da ad başkasına geçse bile tutmadığı için daha güvenli.
 
 ## Bedrock quota durumu
 - Haiku 5.5 quota'sı (L-F26CA8D1, eu-central-1) hesapta 0; varsayılan 10M.
 - Service Quotas API varsayılanın altındaki bir quota'yı artıramıyor, bu yüzden AWS support case açıldı.
-- Deploy edilen Lambda Haiku 5.5'te kalır; IAM policy o modelle sınırlı.
-- Lokal dry run'lar `global.anthropic.claude-haiku-4-5-20251001-v1:0` ile yapılıyor (5M token/dk quota zaten var).
+- Quota gelene kadar deploy edilen Lambda da lokal dry run'lar da `global.anthropic.claude-haiku-4-5-20251001-v1:0` kullanıyor (5M token/dk quota zaten var). `infra/cdk.json` → `bedrockModelId`; IAM policy model id'den türetildiği için yalnızca bu değer değişir.
+- Quota gelince: `bedrockModelId`'yi `global.anthropic.claude-haiku-5-5`'e döndür ve `main`'e merge et.
 - Quota gelince `scripts/ranking_stability.py` Haiku 5.5 üzerinde tekrar çalıştırılmalı; threshold'a ancak ondan sonra güvenilir.
 
 ## Hedefler
@@ -90,14 +94,14 @@ Neden DynamoDB değil: SQLite home lab'e birebir taşınır, lokal geliştirmede
 - Ana bülten: kanal ya da grup; healthcheck ve hata uyarıları: Boran'ın özel chat'i
 
 ## IAM (least privilege)
-- **Lambda execution role:** `s3:GetObject`/`s3:PutObject` yalnızca state bucket'ında; `ssm:GetParameter` yalnızca `/feedmemore/*`; ilgili KMS decrypt; `bedrock:InvokeModel` yalnızca Haiku 5.5 inference profile'ı; CloudWatch Logs
+- **Lambda execution role:** `s3:GetObject`/`s3:PutObject` yalnızca state bucket'ında; `ssm:GetParameter` yalnızca `/feedmemore/*`; ilgili KMS decrypt; `bedrock:InvokeModel` yalnızca `bedrockModelId`'deki modelin inference profile'ı ve foundation model'i; CloudWatch Logs
 - **Scheduler role:** yalnızca bu function için `lambda:InvokeFunction`
-- **Deploy role:** GitHub Actions için OIDC ile assume edilen role; trust policy repo ve branch ile sınırlı; uzun ömürlü access key yok
+- **Deploy role:** GitHub Actions için OIDC ile assume edilen role; trust policy repo'nun `production` environment'ı ile sınırlı (environment yalnızca `main`'den deploy edebilir), yalnızca CDK bootstrap role'lerini (`cdk-*`) assume edebilir; uzun ömürlü access key yok
 
 ## Kod yapısı ve taşınabilirlik
 - Pipeline düz bir Python paketi + CLI: `feedmemore run-daily`, `feedmemore healthcheck`. Kaynak kontrolü için `check-sources --all`
 - Lambda handler bu CLI'ın ince bir sarmalayıcısı; storage bir interface arkasında (`S3SqliteStore` / `LocalSqliteStore`)
-- Lokal geliştirme: aynı image Docker Compose ile, lokal SQLite dosyası ve `.env` ile
+- Lokal geliştirme: aynı image Docker Compose ile, lokal SQLite dosyası ve `.env` ile. CLI `.env`'i kendisi okumaz; Docker dışında `set -a; source .env; set +a` ile yüklenir, `feedmemore` `.venv/bin/` altındadır
 - Home lab'e geçiş: aynı image + cron/systemd timer + `LocalSqliteStore`
 
 ## CI/CD (GitHub Actions)
@@ -117,7 +121,6 @@ Neden DynamoDB değil: SQLite home lab'e birebir taşınır, lokal geliştirmede
 İlk tam dry run (prompt çalışmasından önce, Haiku 4.5): iki call toplamında yaklaşık 14.9K input ve 5.5K output token. Haiku 5.5 fiyatıyla bu, günde yarım cent'in altında.
 
 ## Açık konular
-- Haiku 5.5 quota'sı için AWS support case'i
-- Merge'den önce: GitHub'da `ALERT_EMAIL` variable'ı ve `AWS_DEPLOY_ROLE_ARN` secret'ı. İlk deploy'dan sonra SNS abonelik e-postası onaylanmalı
+- Haiku 5.5 quota'sı için AWS support case'i; gelince Lambda'yı 5.5'e döndürmek (bkz. Bedrock quota durumu)
 - Reserved concurrency: concurrency kotası artınca `reservedConcurrency: 1`
 - ECR'da eski image'lar için lifecycle policy (bootstrap asset repo'su paylaşımlı olduğu için ayrı bir repo gerekebilir)

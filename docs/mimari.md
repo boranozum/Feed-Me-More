@@ -1,6 +1,6 @@
 # Feed Me More — Mimari referansı
 
-Son güncelleme: 9 Aralık 2026
+Son güncelleme: 10 Aralık 2026
 
 Güncel durum, todo listesi, ölçümler ve prompt kopyaları Notion'daki "Feed Me More — Daily Tech Bulletin" sayfasında tutulur. Bu doküman tasarımın referansıdır.
 
@@ -77,7 +77,7 @@ Aynı SQLite şemasının iki backend'i vardır: lokal dosya ve S3 (`If-Match` c
 
 ## Güvenilirlik
 
-Durum: ikisi de kodda ve CDK'da var. Eksik olan tek şey alarm e-postasının adresi: GitHub'daki `ALERT_EMAIL` variable'ı tanımlanmadan alarm kimseye ulaşmaz. `main`'e merge'den önce tanımlanmalı, çünkü merge deploy'u ve günlük schedule'ı başlatır. Detay: `aws-altyapi.md` → Uygulama durumu.
+Durum: hepsi deploy edildi ve çalışıyor (10 Aralık); alarm e-postası aboneliği onaylı. Detay: `aws-altyapi.md` → Uygulama durumu.
 - **Dead man's switch:** 08:30'da çalışan `healthcheck` job'ı (`jobs.run_healthcheck`) bugünün başarılı `daily` run kaydı yoksa Boran'ın özel chat'ine Telegram uyarısı gönderir.
 - **Lambda `Errors` alarmı → SNS e-posta:** Healthcheck aynı image'da çalıştığı için image ya da function tamamen bozulduğunda bu alarm yakalar.
 - **Hata bildirimi:** `healthcheck` dışındaki bir job hata verirse `cli.run_job` admin chat'e Telegram uyarısı gönderir.
