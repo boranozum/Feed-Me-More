@@ -39,3 +39,33 @@ def test_split_respects_limit_and_block_boundaries():
 def test_single_message_when_fits():
     blocks = render_sections(Bulletin(date="08.12.2026", items=[item(i) for i in range(7)]))
     assert len(split_messages(blocks)) == 1
+
+
+def test_preview_html_is_a_full_page_with_logo():
+    from feedmemore.delivery.telegram import render_preview_html
+
+    page = render_preview_html(["<b>1. Haber</b>\nsatır", "ikinci"], "11.12.2026")
+    assert page.startswith("<!doctype html>")
+    assert '<link rel="icon" href="data:image/svg+xml,' in page
+    assert "<header><svg" in page  # yatay logo inline
+    assert page.count('<div class="msg">') == 2
+    assert "<b>1. Haber</b>\nsatır" in page  # Telegram HTML'i olduğu gibi kalır
+
+
+def test_send_photo_posts_multipart_and_trims_caption():
+    import httpx
+
+    from feedmemore.delivery.telegram import CAPTION_LIMIT, TelegramClient
+
+    seen = {}
+
+    def handler(request):
+        seen["path"] = request.url.path
+        seen["body"] = request.content
+        return httpx.Response(200, json={"ok": True})
+
+    tg = TelegramClient("TOKEN", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    tg.send_photo("42", b"\x89PNG", "x" * 2000)
+    assert seen["path"] == "/botTOKEN/sendPhoto"
+    assert b'name="photo"; filename="feedmemore.png"' in seen["body"]
+    assert ("x" * (CAPTION_LIMIT - 1) + "…").encode() in seen["body"]
