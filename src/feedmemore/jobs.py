@@ -22,7 +22,7 @@ from feedmemore.delivery.telegram import (
 from feedmemore.llm import BedrockClient, LLMClient
 from feedmemore.models import Article, Bulletin, ScoredEvent
 from feedmemore.pipeline.fulltext import fetch_fulltext
-from feedmemore.pipeline.prefilter import prefilter
+from feedmemore.pipeline.prefilter import normalize_url, prefilter
 from feedmemore.pipeline.ranking import rank
 from feedmemore.pipeline.scoring import score_and_select
 from feedmemore.pipeline.summarize import summarize
@@ -83,7 +83,9 @@ def run_daily(
             sorted(fetched.errors) or "yok",
         )
 
-        known = q.known_urls(a.url for a in fetched.articles)
+        # sent_urls normalize edilmiş URL tutar; ham URL'le sorgulamak (www., sondaki /, utm_)
+        # eşleşmeyi kaçırır ve gönderilmiş haber ertesi gün yine aday olur.
+        known = q.known_urls(normalize_url(a.url) for a in fetched.articles)
         candidates = prefilter(fetched.articles, cfg.sources, known, now)
         store.save_artifact(day, "candidates.json", _dump([a.to_dict() for a in candidates]))
         articles = {a.id: a for a in candidates}

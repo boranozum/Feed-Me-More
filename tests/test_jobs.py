@@ -2,7 +2,7 @@
 
 import dataclasses
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -222,3 +222,36 @@ def test_alert_falls_back_to_text_when_photo_fails(settings, monkeypatch):
     [(kind, chat, text)] = AlertTelegram.sent
     assert (kind, chat) == ("text", "2")
     assert "gönderilmemiş" in text
+
+
+def test_sent_urls_are_deduped_next_day_with_raw_feed_urls(settings, monkeypatch):
+    """Feed'ler ham URL verir (www., sondaki /, utm_); sent_urls normalize edilmiş tutar."""
+
+    class FakeTelegram:
+        def __init__(self, token):
+            pass
+
+        def send(self, chat_id, text):
+            pass
+
+    def fresh_fetch(sources):
+        # Her gün yeni Article nesneleri: prefilter'ın yerinde normalize etmesi testi maskelemesin
+        raw = [
+            ("hn", "Django 6.1 released", "https://www.djangoproject.com/x/", "signal"),
+            ("verge", "Django 6.1 is here", "https://www.theverge.com/django?utm_source=x", "text"),
+            ("verge", "New console game", "https://www.theverge.com/game/", "text"),
+        ]
+        articles = [
+            Article(f"a{i}", src, title, url, role=role, published_at=NOW)
+            for i, (src, title, url, role) in enumerate(raw, start=1)
+        ]
+        return FetchResult(articles=articles, per_source={"hn": 1, "verge": 2})
+
+    monkeypatch.setattr(jobs, "fetch_all", fresh_fetch)
+    monkeypatch.setattr(jobs, "TelegramClient", FakeTelegram)
+    settings = dataclasses.replace(settings, dry_run=False)
+
+    assert jobs.run_daily(settings, now=NOW, llm=FakeLLM())["sent_items"] == 1
+    # ertesi gün aynı ham URL'ler: gönderilen iki Django makalesi elenir, yalnızca oyun kalır
+    next_day = jobs.run_daily(settings, now=NOW + timedelta(days=1), llm=FakeLLM())
+    assert next_day["candidates"] == 1
