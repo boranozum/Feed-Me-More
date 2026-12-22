@@ -1,0 +1,73 @@
+# Discovery lane ("Haftanın araçları") — aday toplama ayarları.
+# Akış ve gerekçeler: docs/discovery-yol-haritasi.md. Deneme: `feedmemore discover`.
+# Değerler başlangıç noktası; discovery_candidates.json artifact'lerine bakılarak tune'lanacak.
+
+velocity_window_days: 7    # bugünden önceki tam günler
+min_velocity: 100          # penceredeki yeni star sayısı; grup bazında ezilebilir
+max_history_per_group: 40  # grup başına history call'u; stars/yaş sırasıyla
+shortlist_per_group: 8     # grup başına kısa listeye giren repo
+readme_chars: 1500
+
+# Repo adı, açıklaması ya da topic'lerinde tam kelime olarak geçerse elenir. Velocity
+# sıralamasının tepesini profille ilgisiz video/3D/oyun araçları dolduruyor.
+exclude_keywords:
+  - video
+  - videos
+  - animation
+  - animations
+  - motion-graphics
+  - blender
+  - 3d
+  - game
+  - games
+  - gamedev
+  - godot
+  - unity
+  - unreal
+  - live2d
+  - trading
+  - crypto
+  - uncensored
+  - jailbreak
+
+# Sorgular: q + *_days alanlarından üretilen created:/pushed: qualifier'ları.
+#   created_within_days / created_before_days: repo yaşı aralığı
+#   pushed_within_days: son push
+# Bir repo birden fazla gruba uyarsa listede önce gelen gruba yazılır.
+groups:
+  - id: evaluation
+    min_velocity: 20
+    queries:
+      - {q: "topic:llm-evaluation stars:>=50", created_within_days: 365, pushed_within_days: 14}
+      - {q: "topic:evals stars:>=50", created_within_days: 365, pushed_within_days: 14}
+  - id: stack
+    min_velocity: 20
+    queries:
+      - {q: "topic:django stars:>=50", created_within_days: 365, pushed_within_days: 14}
+      - {q: "topic:postgresql stars:>=100", created_within_days: 365, pushed_within_days: 14}
+      - {q: "topic:network-automation stars:>=20", created_within_days: 365, pushed_within_days: 30}
+      - {q: "topic:code-review stars:>=50", created_within_days: 365, pushed_within_days: 14}
+  - id: homelab
+    min_velocity: 50
+    queries:
+      - {q: "topic:self-hosted stars:>=50", created_within_days: 90, pushed_within_days: 14}
+      - {q: "topic:homelab stars:>=50", created_within_days: 365, pushed_within_days: 14}
+  - id: agent_tools
+    queries:
+      - {q: "topic:mcp-server stars:>=50", created_within_days: 30}
+      - {q: "topic:agent-skills stars:>=50", created_within_days: 30}
+      - {q: "topic:claude-code stars:>=50", created_within_days: 30}
+      - {q: "topic:mcp-server stars:>=300", created_within_days: 180, created_before_days: 31, pushed_within_days: 14}
+      - {q: "topic:agent-skills stars:>=300", created_within_days: 180, created_before_days: 31, pushed_within_days: 14}
+      - {q: "topic:claude-code stars:>=300", created_within_days: 180, created_before_days: 31, pushed_within_days: 14}
+  - id: automation
+    queries:
+      - {q: "topic:ai-agents stars:>=100", created_within_days: 30}
+      - {q: "topic:workflow-automation stars:>=50", created_within_days: 180, pushed_within_days: 14}
+
+# HN Show HN'deki GitHub linkleri. Topic'i olmayan repo'ları yakalar.
+show_hn:
+  group: show_hn
+  min_points: 20
+  window_days: 8           # Cuma'dan Cuma'ya, bir gün pay ile
+  min_velocity: 50

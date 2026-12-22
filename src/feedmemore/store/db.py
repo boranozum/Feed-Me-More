@@ -26,13 +26,6 @@ CREATE TABLE IF NOT EXISTS shown_repos (
     shown_at   TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS star_snapshots (
-    repo       TEXT NOT NULL,
-    day        TEXT NOT NULL,             -- YYYY-MM-DD
-    stars      INTEGER NOT NULL,
-    PRIMARY KEY (repo, day)
-);
-
 CREATE TABLE IF NOT EXISTS runs (
     day        TEXT NOT NULL,
     job        TEXT NOT NULL,
@@ -97,23 +90,6 @@ class Queries:
         )
 
     # --- Discovery lane ---
-    def record_star_snapshot(self, repo: str, day: str, stars: int) -> None:
-        self.conn.execute(
-            "INSERT OR REPLACE INTO star_snapshots (repo, day, stars) VALUES (?, ?, ?)",
-            (repo, day, stars),
-        )
-
-    def star_delta(self, repo: str, day: str, window_days: int = 7) -> int | None:
-        start = (datetime.fromisoformat(day) - timedelta(days=window_days)).date().isoformat()
-        rows = self.conn.execute(
-            "SELECT day, stars FROM star_snapshots WHERE repo = ? AND day BETWEEN ? AND ? "
-            "ORDER BY day",
-            (repo, start, day),
-        ).fetchall()
-        if len(rows) < 2:
-            return None
-        return rows[-1]["stars"] - rows[0]["stars"]
-
     def was_repo_shown(self, repo: str) -> bool:
         return (
             self.conn.execute("SELECT 1 FROM shown_repos WHERE repo = ?", (repo,)).fetchone()
