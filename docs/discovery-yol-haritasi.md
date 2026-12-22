@@ -1,6 +1,6 @@
 # Discovery lane — Yol haritası
 
-Son güncelleme: 22 Aralık 2026. Durum: Faz 1 tamam ve gerçek token'la denendi; sırada Faz 2. SSM'e token eklenmesi Faz 3'ten önce gerekli.
+Son güncelleme: 22 Aralık 2026. Durum: Faz 1 ve 2 tamam; sırada Faz 3 (bültene bağlama).
 
 Hedef: Cuma bülteninde, profile uyan ve pratikte kullanılabilen 2–3 araçlık "Haftanın araçları" bölümü. LLM bütçesi değişmez (haftada +1 call). Discovery hatası haber bültenini engellemez.
 
@@ -37,7 +37,7 @@ Her faz ayrı bir PR.
 
 ### Faz 0 — Hazırlık
 - [x] Yukarıdaki iki sapmayı onayla.
-- [ ] GitHub fine-grained token oluştur: yalnızca public repo okuma, ek izin yok. Lokalde `.env`, AWS'de SSM `/feedmemore/secrets` içindeki `github_token` (şu an boş). Token'sız limit saatte 60 istek, yetmez. Lokaldeki token'ın son kullanma tarihi: 22 Mart 2027.
+- [x] GitHub fine-grained token oluştur: yalnızca public repo okuma, ek izin yok. Lokalde `.env`, AWS'de SSM `/feedmemore/secrets` içindeki `github_token` (22 Aralık'ta eklendi). Token'sız limit saatte 60 istek, yetmez. Lokaldeki token'ın son kullanma tarihi: 22 Mart 2027.
 
 ### Faz 1 — Aday toplama (LLM'siz)
 - [x] `config/discovery.yaml` (sorgular, gruplar, threshold'lar, kotalar) ve `AppConfig.discovery`.
@@ -51,11 +51,25 @@ Her faz ayrı bir PR.
 **İlk deneme (22 Aralık, `gh` oturumuyla):** 1.070 aday → 48'lik kısa liste, 30 sn, hata yok. Aynı gün `.env`'deki token'la: aynı sayılar, 24 sn. Profile uyan örnekler: `sudiptacmd/homedroid`, `Goblinmine/homelab-diagram`, `alibaba/open-code-review`, `backnotprop/plannotator`, `yagobski/agentleak`, `future-agi/future-agi`. En zayıf grup `agent_tools`. Topic spam'i yapan şüpheli repo'lar da geçiyor (ör. LLM topic'li bir dosya kurtarma aracı).
 
 ### Faz 2 — Seçim ve yazım
-- [ ] Prompt ve skor kuralları (`summarize.py`'deki doğruluk ve üslup kuralları geçerli). README güvenilmeyen metindir: model yalnızca id döndürür, URL ve repo adı koddan gelir.
-- [ ] `discovery_ranking.json` artifact'i.
-- [ ] Aynı aday dosyasında 5 koşuyla seçim stabilitesi ölçümü (`scripts/ranking_stability.py` benzeri).
+- [x] `discovery_select.py`: tek LLM call. Model `profil_uyumu`, `kullanilabilirlik`, `ozgunluk` (0–3), `supheli` ve metni üretir; alt sınır, toplam, grup kotası ve seçim kodda. URL ve repo adı adaydan gelir.
+- [x] `config/discovery_profile.md`: okur tercihi, Boran'ın 22 Aralık listesindeki notlarından. `profile.md` iş odaklı olduğu için araç zevkini kapsamıyordu.
+- [x] Topic spam kuralı: tanınmış ürün adlarını kullanan sahte yazılım repo'ları (`beginner-x`, `x-tutorial`...) LLM'siz elenir. 22 Aralık havuzunda 20 repo.
+- [x] README'deki performans iddiaları (yüzde, "x kat") prompt'a girmeden atılır; model kurala rağmen kopyalıyordu.
+- [x] `feedmemore discover --select`, `discovery_ranking.json`, `scripts/discovery_stability.py`.
+- [x] `parse_json` fazladan virgülü tolere eder (ölçümlerde bir koşuyu düşürdü); Bedrock read timeout 240 sn.
 
-**Bitti sayılır:** seçilen 2–3 araç koşuların çoğunda aynı ve metinlerde README'de olmayan iddia yok.
+**Ölçüm (22 Aralık, Haiku 4.5, 5'er koşu):**
+
+| Liste | Modal seçim | Ort. Jaccard | Her koşuda seçilen |
+| --- | --- | --- | --- |
+| Notlu liste (48 repo) | 3/5 | 0,52 | `gstack` |
+| Prompt'un görmediği liste (38 repo) | 3/5 | 0,62 | `hotato` |
+
+"İlgimi çekmedi" ya da "güvenilir değil" notlu hiçbir repo seçilmedi. Koşu başına ~35k input, ~6k output token ve ~40 sn. Değişkenlik eşit puanlı repo'lardan geliyor: çok sayıda aday 11 puanda toplanıyor ve velocity belirleyici oluyor.
+
+**Denenip bırakılan:** "Önce ilgisini çekmeyenlere bak" ve "3 yalnızca sevdiği türlere" kuralı. En beğenilen repo'yu eledi ve modelin `supheli`yi ilgisizlik için kullanmasına yol açtı.
+
+**Bilinen kusurlar:** beğenilen `unslop-anything` ve `tern` düşük puanlanıyor; metinlerde ara sıra yazarın kimliği ya da okurun ilgisi geçiyor.
 
 ### Faz 3 — Bültene bağlama
 - [ ] `run_daily`: `weekly_tools`'a `llm` ve `cfg` geçir.

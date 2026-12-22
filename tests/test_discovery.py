@@ -89,6 +89,13 @@ def test_exclude_keywords_match_whole_words():
     assert discovery._exclude_pattern([]) is None
 
 
+def test_topic_spam():
+    assert discovery.is_topic_spam(["beginner-navicat-17", "navicat-17-tutorial", "postgresql"])
+    # dürüst repo'larda görülen topic'ler
+    assert not discovery.is_topic_spam(["code-review", "ai-code-review", "pr-review", "mcp"])
+    assert not discovery.is_topic_spam(["product-demo"])
+
+
 def repo(name, stars=1000, **kw):
     return {
         "full_name": name,

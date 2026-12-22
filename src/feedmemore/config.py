@@ -112,6 +112,10 @@ class AppConfig:
         return self._yaml("discovery.yaml")
 
     @cached_property
+    def discovery_profile(self) -> str:
+        return (self.config_dir / "discovery_profile.md").read_text(encoding="utf-8")
+
+    @cached_property
     def profile(self) -> str:
         return (self.config_dir / "profile.md").read_text(encoding="utf-8")
 

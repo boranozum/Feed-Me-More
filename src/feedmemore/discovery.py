@@ -153,6 +153,18 @@ def _parallel(
     return results
 
 
+# Sahte yazılım dalgası: tanınmış ürün adları (Navicat, DBeaver, Cinema 4D...), satın alınmış
+# star ve arama için üretilmiş topic'ler ("beginner-x", "x-tutorial", "x-windows-11").
+_SEO_TOPIC_RE = re.compile(
+    r"^(?:beginner|install)-|-(?:basics|beginners|course|demo|tutorial|windows-11|20\d\d)$"
+)
+SEO_TOPIC_LIMIT = 2
+
+
+def is_topic_spam(topics: list[str]) -> bool:
+    return sum(bool(_SEO_TOPIC_RE.search(t)) for t in topics) >= SEO_TOPIC_LIMIT
+
+
 def _exclude_pattern(keywords: list[str]) -> re.Pattern[str] | None:
     if not keywords:
         return None
@@ -172,6 +184,8 @@ def _cheap_elimination(
         return "arşivlenmiş"
     if not c.license:
         return "lisans yok"
+    if is_topic_spam(c.topics):
+        return "topic spam'i"
     text = " ".join([c.repo, c.description, *c.topics]).lower()
     if exclude and (m := exclude.search(text)):
         return f"exclude keyword: {m[0]}"
