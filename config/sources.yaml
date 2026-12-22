@@ -63,6 +63,9 @@ sources:
     url: https://simonwillison.net/atom/everything/
     role: text
     max_items_per_day: 10
+    # Geçici (2026-12-22): "Datasette Advent" serisi her gün bültene giriyordu
+    # (15-22 Aralık'ta gönderilen 39 haberin 8'i). Seri bitince kaldırılabilir.
+    exclude_keywords: [datasette]
     verified: true
     enabled: true
 

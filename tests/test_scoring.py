@@ -92,6 +92,16 @@ def test_selection_threshold_quota_and_max():
     assert "alt_konu kotası dolu" in reasons.values()
 
 
+def test_category_quota_override():
+    cfg = {**CFG, "category_quota_overrides": {"security": 3}}
+    events = [ev(title=f"s{i}", alt_konu="security") for i in range(4)]
+    events += [ev(title=f"a{i}", alt_konu="ai_llm") for i in range(3)]
+    selected, _ = score_and_select(events, {}, {}, cfg, EDGE, KNOWN)
+    cats = [e.alt_konu for e in selected]
+    assert cats.count("security") == 3  # istisna
+    assert cats.count("ai_llm") == 2  # genel kota
+
+
 def test_hype_quota():
     cfg = {**CFG, "hype_quota": 1}
     events = [

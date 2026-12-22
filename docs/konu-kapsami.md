@@ -43,6 +43,6 @@ Eleme scoring adımında kodla yapılır (bkz. `siralama-rubrigi.md` → Eleme k
 Bu içerikler fetch edilebilir; iki yerde elenir: pre-filter'daki source bazlı exclude keyword'leri ve ranking prompt'u (model bunları hiç döndürmez).
 
 ## Kota
-Her `alt_konu` için bülten başına en fazla 2 haber (`ai_llm` dahil): `config/scoring.yaml` → `per_category_quota: 2`. 4–5 günlük dry run verisiyle tune'lanacak.
+Her `alt_konu` için bülten başına en fazla 2 haber (`ai_llm` dahil): `config/scoring.yaml` → `per_category_quota: 2`. İstisna `security`: 3 (`category_quota_overrides`), çünkü kota 2 iken 15–22 Aralık 2026'da 8 günün 4'ünde threshold üstü açıklar kesildi. 4–5 günlük dry run verisiyle tune'lanacak.
 
-Açık karar: `bleepingcomputer`'ın `max_items_per_day` değerini 10'dan 5 civarına düşürmek ya da `security` kotasını 3'e çıkarmak.
+Karar (2026-12-22): `bleepingcomputer`'ın `max_items_per_day` değerini düşürmek yerine `security` kotası 3'e çıkarıldı.

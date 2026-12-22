@@ -87,6 +87,7 @@ def score_and_select(
     per_category: dict[str, int] = defaultdict(int)
     hype_count = 0
     quota = cfg["per_category_quota"]
+    quota_overrides = cfg.get("category_quota_overrides") or {}
     hype_quota = cfg.get("hype_quota")  # None = kota yok
 
     for e in candidates:
@@ -96,7 +97,7 @@ def score_and_select(
         if e.total < cfg["threshold"]:
             e.eliminated_reason = "threshold altı"
             continue
-        if per_category[e.alt_konu] >= quota:
+        if per_category[e.alt_konu] >= quota_overrides.get(e.alt_konu, quota):
             e.eliminated_reason = "alt_konu kotası dolu"
             continue
         if e.hype and hype_quota is not None and hype_count >= hype_quota:

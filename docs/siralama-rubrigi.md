@@ -106,6 +106,7 @@ gundem_buckets:
 threshold: 11            # geçici; birkaç günlük dry run sonrası tune'lanacak
 max_items: 7
 per_category_quota: 2    # alt_konu başına, bülten başına
+category_quota_overrides: {security: 3}
 hype_quota: null
 ```
 
@@ -116,7 +117,7 @@ Eleme kuralları (scoring'den sonra, bülten seçiminden önce):
 - Somutluk 0 ve gündem 0 → elenir
 - `alt_konu` edge kategorilerden biriyse ve sektörel etki 3 değilse → elenir (edge listesi `konu-kapsami.md`'de)
 
-Bülten seçimi: score'a göre sırala → `alt_konu` başına en fazla `per_category_quota` → threshold'u geçenlerden en fazla `max_items`.
+Bülten seçimi: score'a göre sırala → `alt_konu` başına en fazla `per_category_quota` (varsa `category_quota_overrides`) → threshold'u geçenlerden en fazla `max_items`.
 
 ## Çıktı şeması
 ```json
