@@ -81,6 +81,7 @@ class BulletinItem:
     neden_onemli: str
     hype: bool = False
     alt_konu: str = ""
+    meta: str = ""  # araçlarda repo yaşı ve star sayısı
 
 
 @dataclass

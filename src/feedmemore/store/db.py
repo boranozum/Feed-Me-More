@@ -90,11 +90,8 @@ class Queries:
         )
 
     # --- Discovery lane ---
-    def was_repo_shown(self, repo: str) -> bool:
-        return (
-            self.conn.execute("SELECT 1 FROM shown_repos WHERE repo = ?", (repo,)).fetchone()
-            is not None
-        )
+    def shown_repos(self) -> set[str]:
+        return {r["repo"] for r in self.conn.execute("SELECT repo FROM shown_repos")}
 
     def mark_repo_shown(self, repo: str) -> None:
         self.conn.execute(

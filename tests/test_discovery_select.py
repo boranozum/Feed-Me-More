@@ -4,7 +4,7 @@ import pytest
 
 from feedmemore.config import DEFAULT_CONFIG_DIR, AppConfig
 from feedmemore.discovery import RepoCandidate
-from feedmemore.discovery_select import build_user_prompt, select_tools, strip_claims
+from feedmemore.discovery_select import build_user_prompt, format_age, select_tools, strip_claims
 
 DAY = date(2026, 12, 25)
 CFG = {
@@ -46,6 +46,7 @@ def row(i, uyum=3, kullan=3, ozgun=2, **kw):
         "kullanilabilirlik": kullan,
         "ozgunluk": ozgun,
         "supheli": False,
+        "abonelik_havuzu": False,
         "ne_yapar": "Ne yapar.",
         "neden_ilginc": "Neden.",
         **kw,
@@ -103,9 +104,29 @@ def test_malformed_output_selects_nothing(raw):
 def test_url_comes_from_candidate_not_model():
     raw = {"araclar": [row(1, url="https://evil", repo="x/y")]}
     chosen, _, _ = select_tools(FakeLLM(raw), [cand("a", "g")], CFG, "okur", DAY)
-    item = chosen[0].to_item()
+    item = chosen[0].to_item(DAY)
     assert (item.title, item.url) == ("a", "https://github.com/o/a")
     assert (item.ne_oldu, item.neden_onemli) == ("Ne yapar.", "Neden.")
+    assert item.meta == "3 haftalık · 1.000 star"
+
+
+@pytest.mark.parametrize(
+    ("created", "age"),
+    [
+        ("2026-12-25", "0 günlük"),
+        ("2026-12-12", "13 günlük"),
+        ("2026-12-11", "2 haftalık"),
+        ("2026-10-26", "2 aylık"),
+        ("2024-12-25", "2 yıllık"),
+    ],
+)
+def test_format_age(created, age):
+    assert format_age(f"{created}T10:00:00Z", DAY) == age
+
+
+def test_subscription_pooling_tools_are_eliminated():
+    chosen, reasons = run([cand("a", "g")], [row(1, abonelik_havuzu=True)])
+    assert (chosen, reasons) == ([], {"o/a": "abonelik havuzu"})
 
 
 def test_empty_shortlist_skips_llm():
@@ -115,7 +136,8 @@ def test_empty_shortlist_skips_llm():
 
 
 def test_claims_are_removed_from_prompt():
-    text = "A review tool. It catches 78.9% of bugs. Runs locally.\n20x faster than X\nv2.0 for x86"
+    text = "A review tool. It catches 78.9% of bugs. The fastest one. Runs locally."
+    text += "\n20x faster than X\nv2.0 for x86"
     assert strip_claims(text) == "A review tool.\nRuns locally.\nv2.0 for x86"
     c = cand("a", "g")
     c.readme = text

@@ -19,7 +19,7 @@ Mimari: `mimari.md` · Diyagram: https://claude.ai/artifact/5KnyLA2YTJ4cpJ1w2n74
 - `feat/initial-skeleton` `main`'e merge edildi (PR #1) ve `FeedMeMoreStack` GitHub Actions üzerinden deploy edildi. Daily (07:30) ve healthcheck (08:30) schedule'ları açık; ilk gerçek bülten 11 Aralık sabahı.
 - `GithubOidcStack` elle deploy edildi. GitHub'da `production` environment'ı var (deployment branch: yalnızca `main`); `AWS_DEPLOY_ROLE_ARN` bu environment'ın secret'ı, `ALERT_EMAIL` repo variable'ı.
 - SNS e-posta aboneliği onaylı; aylık budget oluştu.
-- SSM `/feedmemore/secrets` parametresi tanımlı (`github_token` boş; yalnızca discovery lane kullanacak). Deploy edilen Lambda'da healthcheck elle çalıştırıldı: SSM'den okuma ve Telegram gönderimi çalışıyor.
+- SSM `/feedmemore/secrets` parametresi tanımlı (`github_token` 22 Aralık'ta eklendi, 22 Mart 2027'de sona eriyor; yalnızca discovery lane kullanır). Deploy edilen Lambda'da healthcheck elle çalıştırıldı: SSM'den okuma ve Telegram gönderimi çalışıyor.
 - Ana bülten şimdilik Boran'ın özel chat'ine gidiyor (`telegram_bulletin_chat_id` = admin chat). Kanala geçmek için yalnızca SSM'deki değer değişir.
 
 ### İlk deploy'da çıkan sorun
@@ -56,7 +56,7 @@ Deploy job'ı `Not authorized to perform sts:AssumeRoleWithWebIdentity` ile dü�
 
 | Schedule (Europe/Istanbul) | Event | Ne yapar | Durum |
 |---|---|---|---|
-| Her gün 07:30 | `{"job": "daily"}` | Haber pipeline'ı + discovery fetch (star snapshot'ları). Cuma ise ayrıca weekly discovery ranking ve "Haftanın araçları" bölümü | Haber pipeline'ı var; discovery stub |
+| Her gün 07:30 | `{"job": "daily"}` | Haber pipeline'ı. Cuma ise ayrıca discovery (aday toplama + LLM seçimi) ve "Haftanın araçları" bölümü | Var |
 | Her gün 08:30 | `{"job": "healthcheck"}` | Dead man's switch: store'da bugünün başarılı `daily` run kaydı yoksa Boran'ın özel chat'ine Telegram uyarısı | Var (`jobs.run_healthcheck`) |
 
 `daily` job'ı bir idempotency guard ile başlar: bugünün `daily` run'ı `success` ise çalışmaz. Bu, Scheduler retry'larının ya da elle tetiklemenin aynı bülteni iki kez göndermesini engeller. Dry run'lar guard'ı atlar.

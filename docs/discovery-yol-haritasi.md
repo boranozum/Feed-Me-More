@@ -1,6 +1,6 @@
 # Discovery lane — Yol haritası
 
-Son güncelleme: 22 Aralık 2026. Durum: Faz 1 ve 2 tamam; sırada Faz 3 (bültene bağlama).
+Son güncelleme: 22 Aralık 2026. Durum: Faz 1–3 kodu tamam; ilk canlı Cuma run'ı bekleniyor.
 
 Hedef: Cuma bülteninde, profile uyan ve pratikte kullanılabilen 2–3 araçlık "Haftanın araçları" bölümü. LLM bütçesi değişmez (haftada +1 call). Discovery hatası haber bültenini engellemez.
 
@@ -56,7 +56,7 @@ Her faz ayrı bir PR.
 - [x] Topic spam kuralı: tanınmış ürün adlarını kullanan sahte yazılım repo'ları (`beginner-x`, `x-tutorial`...) LLM'siz elenir. 22 Aralık havuzunda 20 repo.
 - [x] README'deki performans iddiaları (yüzde, "x kat") prompt'a girmeden atılır; model kurala rağmen kopyalıyordu.
 - [x] `feedmemore discover --select`, `discovery_ranking.json`, `scripts/discovery_stability.py`.
-- [x] `parse_json` fazladan virgülü tolere eder (ölçümlerde bir koşuyu düşürdü); Bedrock read timeout 240 sn.
+- [x] `parse_json` fazladan virgülü tolere eder (ölçümlerde bir koşuyu düşürdü); Bedrock read timeout uzatıldı.
 
 **Ölçüm (22 Aralık, Haiku 4.5, 5'er koşu):**
 
@@ -72,14 +72,16 @@ Her faz ayrı bir PR.
 **Bilinen kusurlar:** beğenilen `unslop-anything` ve `tern` düşük puanlanıyor; metinlerde ara sıra yazarın kimliği ya da okurun ilgisi geçiyor.
 
 ### Faz 3 — Bültene bağlama
-- [ ] `run_daily`: `weekly_tools`'a `llm` ve `cfg` geçir.
-- [ ] Discovery'yi kendi `try/except`'ine al: şu an buradaki bir hata bülteni gönderilmeden düşürür. Hata run özetine yazılır, admin'e kısa uyarı gider, haberler yine gönderilir.
-- [ ] Gönderimden sonra `mark_repo_shown` (şu an hiçbir yerde çağrılmıyor).
-- [ ] `tests/test_jobs.py`: `NOW` zaten Cuma; `FakeLLM`'e discovery dalı, hata izolasyonu ve dry run testleri.
-- [ ] Uçtan uca deneme: `FMM_DISCOVERY_WEEKDAY=<bugün> feedmemore run-daily --dry-run`.
-- [ ] `mimari.md`, `kaynak-listesi.md`, `aws-altyapi.md`, `README.md`, `CLAUDE.md` güncellemesi.
+- [x] `run_daily`: Cuma günü `jobs._weekly_tools` (toplama + seçim), bültenin sonunda "🧰 Haftanın araçları". Uygun araç yoksa bölüm çıkmaz.
+- [x] Hata izolasyonu: discovery ayrı thread'de, 240 sn sınırla çalışır. Hata ya da takılma haberleri durdurmaz; `discovery_error` run özetine yazılır, admin'e uyarı gider, gün `success` kalır.
+- [x] Gönderimden sonra `mark_repo_shown`; dry run'da yazılmaz.
+- [x] Araçlarda "Neden ilginç" etiketi, repo yaşı ve star sayısı.
+- [x] Birden fazla AI aboneliğini havuzlayan araçlar ayrı bir `abonelik_havuzu` alanıyla elenir (sağlayıcı şartlarına uygunluğu belirsiz). `supheli` tanımına eklemek 5 koşunun hiçbirinde işe yaramadı.
+- [x] Bedrock: read timeout 120 sn, en fazla 3 deneme.
+- [x] Testler ve dokümanlar.
+- [ ] Deploy sonrası ilk Cuma run'ı: bölüm geldi mi, süre ne kadar (CloudWatch `REPORT` satırı).
 
-**Bitti sayılır:** Lambda'daki ilk Cuma run'ı bölümü gönderdi, süre 10 dakikalık timeout'un rahatça altında.
+Elle deneme: `FMM_DISCOVERY_WEEKDAY=<bugün, 0 = Pazartesi> feedmemore run-daily --dry-run`.
 
 ### Faz 4 — Tuning (ilk 3–4 Cuma'dan sonra)
 - [ ] Velocity threshold'u, grup kotaları ve skor alt sınırlarını artifact'lere bakarak ayarla.

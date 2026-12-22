@@ -66,19 +66,19 @@ Değerlendirilip alınmayanlar: ShiftDelete.Net (yüksek hacim, consumer ağırl
 
 ## Discovery lane — "Haftanın araçları" (karar: haftada 2–3 slot)
 
-Durum: uygulanmadı (`discovery.py` bir stub).
+Durum: uygulandı. Sorgular ve threshold'lar: `config/discovery.yaml`.
 
-Skill'ler, MCP server'lar ve agent araçları repo düzeyinde ortaya çıkar; haber source'ları bunları kapsamaz. Ayrı lane, haftalık bölüm (Cuma bülteni, varsayım). İşleyiş: `mimari.md` → Discovery lane.
+Skill'ler, MCP server'lar ve agent araçları repo düzeyinde ortaya çıkar; haber source'ları bunları kapsamaz. Ayrı lane, haftalık bölüm (Cuma bülteni). İşleyiş: `mimari.md` → Discovery lane.
 
 | Source | Tip | Kullanım | Durum |
 |---|---|---|---|
-| GitHub Search API | API | Topic/keyword sorguları (MCP server, agent skills, Claude Code), `created:` ve `stars:` qualifier'ları, `sort=stars`; authenticated 30 istek/dk | Doğrulandı, uygulanmadı |
-| Star velocity | Kod | Kendi günlük star snapshot'larımız (story store); cold start için GitHub'ın star history endpoint'i (Eylül 2026) | Endpoint detayları doğrulanacak |
-| Resmi MCP Registry API | API | `GET /v0.1/servers?updated_since=...` ile yeni/güncellenen server'lar; moderasyon gevşek olduğu için GitHub star'ıyla filtrelenir | Doğrulandı, uygulanmadı |
-| HN Show HN | API | Algolia `show_hn` + points threshold | Doğrulandı, uygulanmadı |
+| GitHub Search API | API | Topic/keyword sorguları (MCP server, agent skills, Claude Code), `created:` ve `stars:` qualifier'ları, `sort=stars`; authenticated 30 istek/dk | Açık |
+| Star velocity | Kod | GitHub'ın `stargazers/history` endpoint'inden son 7 tam gün; kendi snapshot'ımız tutulmaz | Açık |
+| Resmi MCP Registry API | API | `GET /v0.1/servers?updated_since=...` ile yeni/güncellenen server'lar; moderasyon gevşek olduğu için GitHub star'ıyla filtrelenir | Ertelendi (star bilgisi yok, çok gürültülü): `discovery-yol-haritasi.md` |
+| HN Show HN | API | Algolia `show_hn` + points threshold | Açık |
 | anthropics/skills ve benzeri skill repo'ları | Atom | Commit/release feed'leri | Doğrulanacak |
 
-Açık: star ve star velocity threshold'ları (ilk haftaların verisiyle tune'lanacak), GitHub search sorgularının kesin listesi.
+Açık: threshold'ların, kotaların ve sorguların ilk haftaların verisiyle tune'lanması.
 
 ## Config şablonu
 ```yaml

@@ -60,12 +60,13 @@ Her aşama `runs/<day>/` altına bir dosya yazar: `fetch.json`, `candidates.json
 
 ## Discovery lane — "Haftanın araçları"
 
-Durum: aday toplama ve LLM seçimi hazır (`feedmemore discover --select`); bültene bağlama yapılmadı. Plan ve ölçümler: `discovery-yol-haritasi.md`.
+Durum: uygulandı; Cuma günleri `run_daily` içinde çalışır, tek başına `feedmemore discover --select` ile denenir. Plan ve ölçümler: `discovery-yol-haritasi.md`.
 
 Skill'ler, MCP server'lar ve agent araçları gibi repo düzeyindeki keşifler haber değil, bu yüzden ana ranking'le yarışmaz; kendi lane'i ve kotası var.
 - **Yer:** Haftada bir, Cuma bülteninde 2–3 araçlık bölüm. Discovery işi yalnızca Cuma günü çalışır.
 - **Aday toplama (LLM'siz):** GitHub Search ve HN Show HN. Star velocity, GitHub'ın star history endpoint'inden geriye dönük okunur; günlük snapshot tutulmaz.
 - **Seçim:** Kısa liste tek LLM call'da README özetiyle, profil uyumu, kullanılabilirlik ve özgünlüğe göre puanlanır; en iyi 2–3'ü kod seçer. Okur tercihi `profile.md`'den ayrıdır (`config/discovery_profile.md`): iş profili araç zevkini kapsamıyor.
+- **Hata izolasyonu:** Ayrı thread'de, 240 sn sınırla çalışır. Hata verirse bülten araçlar bölümü olmadan gider ve admin'e uyarı gönderilir.
 - **Tekrar:** Bir kez gösterilen repo tekrar gösterilmez.
 - MCP Registry ilk sürümde yok (star bilgisi yok, çok gürültülü).
 
