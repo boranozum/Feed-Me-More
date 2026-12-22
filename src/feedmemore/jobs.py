@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from feedmemore import discovery
+from feedmemore import discovery, discovery_select
 from feedmemore.config import AppConfig, Settings, load_secrets
 from feedmemore.delivery.telegram import (
     TelegramClient,
@@ -187,18 +187,45 @@ def run_daily(
     return summary
 
 
-def run_discover(settings: Settings, now: datetime | None = None) -> dict:
-    """Discovery adaylarını toplar ve artifact'i yazar; LLM, Telegram ve state yazımı yok."""
+def run_discover(
+    settings: Settings,
+    now: datetime | None = None,
+    select: bool = False,
+    llm: LLMClient | None = None,
+) -> dict:
+    """Discovery adaylarını toplar; `select` ile LLM seçimini de yapar. Artifact'leri yazar;
+    Telegram ve state yazımı yok."""
     today = (now or datetime.now(ZoneInfo(settings.timezone))).date()
     store = open_store(settings)
+    cfg = AppConfig(settings.config_dir)
     with store.session(write=False) as q:
         result = discovery.run_collect(
             q,
-            AppConfig(settings.config_dir).discovery,
+            cfg.discovery,
             today,
             load_secrets(settings).github_token,
         )
     store.save_artifact(today.isoformat(), "discovery_candidates.json", _dump(result.to_dict()))
+    if select:
+        chosen, tools, raw = discovery_select.select_tools(
+            llm or BedrockClient(settings.bedrock_model_id, settings.bedrock_region),
+            result.shortlist,
+            cfg.discovery["selection"],
+            cfg.discovery_profile,
+            today,
+        )
+        store.save_artifact(
+            today.isoformat(),
+            "discovery_ranking.json",
+            _dump({"araclar": [t.to_dict() for t in tools], "raw": raw}),
+        )
+        return {
+            "day": today.isoformat(),
+            "candidates": len(result.candidates),
+            "shortlist": len(result.shortlist),
+            "errors": result.errors,
+            "tools": [t.to_dict() for t in chosen],
+        }
     return {
         "day": today.isoformat(),
         "candidates": len(result.candidates),

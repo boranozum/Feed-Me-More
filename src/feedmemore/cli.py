@@ -70,6 +70,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--all", action="store_true", help="check-sources: enabled olmayanları da kontrol et"
     )
+    parser.add_argument(
+        "--select", action="store_true", help="discover: LLM ile 2-3 araç da seç (Bedrock gerekir)"
+    )
     args = parser.parse_args(argv)
     print_banner()
 
@@ -81,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
     if args.job == "discover":
-        print(json.dumps(run_discover(settings), ensure_ascii=False, indent=2))
+        print(json.dumps(run_discover(settings, select=args.select), ensure_ascii=False, indent=2))
         return 0
     if args.dry_run:
         settings = dataclasses.replace(settings, dry_run=True)

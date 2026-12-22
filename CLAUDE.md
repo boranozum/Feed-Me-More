@@ -18,7 +18,7 @@ pytest tests/test_scoring.py::test_name   # single test
 
 feedmemore run-daily --dry-run       # full pipeline, no Telegram send; artifacts in data/runs/<day>/
 feedmemore healthcheck
-feedmemore discover                 # discovery lane candidates only (no LLM, no Telegram)
+feedmemore discover [--select]      # discovery lane candidates; --select adds the LLM pick (no Telegram)
 feedmemore check-sources [--all]     # probe feeds; --all includes enabled: false sources
 docker compose run --rm feedmemore run-daily --dry-run   # same image as Lambda, local SQLite in ./data
 
@@ -60,7 +60,7 @@ Every stage writes a debug/tuning artifact through `store.save_artifact(day, nam
 
 Secrets come from a single JSON SecureString in SSM (`FMM_SECRETS_PARAMETER`) on AWS, or from env vars / `.env` locally (`config.load_secrets`).
 
-**Discovery lane** (`discovery.py`, plan in `docs/discovery-yol-haritasi.md`): in progress. `collect_candidates` (no LLM) builds a shortlist from GitHub Search and Show HN: cheap elimination, star velocity from GitHub's `stargazers/history` endpoint, per-group quotas, README excerpts. Settings live in `config/discovery.yaml`; `feedmemore discover` runs it alone and writes `discovery_candidates.json` (needs `github_token`). `weekly_tools` (the Friday LLM call) is still a stub, so the bulletin has no tools section yet.
+**Discovery lane** (`discovery.py`, plan in `docs/discovery-yol-haritasi.md`): in progress. `collect_candidates` (no LLM) builds a shortlist from GitHub Search and Show HN: cheap elimination, star velocity from GitHub's `stargazers/history` endpoint, per-group quotas, README excerpts. Settings live in `config/discovery.yaml`; `feedmemore discover` runs it alone and writes `discovery_candidates.json` (needs `github_token`). `discovery_select.py` (one LLM call) scores the shortlist against `config/discovery_profile.md`; code applies minimums, group quota and `max_tools` (`feedmemore discover --select`, artifact `discovery_ranking.json`; stability: `scripts/discovery_stability.py`). `weekly_tools` is still a stub: the selection isn't wired into the Friday bulletin yet.
 
 **Brand** (`brand/`): the logo kit. `brand/build.py` generates every SVG from code, including `src/feedmemore/assets/` (favicon and header logo for the `message.html` preview, chip images for the admin alerts). `brand/render.sh` re-renders the PNGs. Admin alerts go out with `send_photo` and fall back to text if that fails. `brand/GUIDELINES.md` covers usage.
 

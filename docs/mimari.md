@@ -60,12 +60,12 @@ Her aşama `runs/<day>/` altına bir dosya yazar: `fetch.json`, `candidates.json
 
 ## Discovery lane — "Haftanın araçları"
 
-Durum: aday toplama hazır (`feedmemore discover`); LLM seçimi ve bültene bağlama yapılmadı. Plan ve ölçümler: `discovery-yol-haritasi.md`.
+Durum: aday toplama ve LLM seçimi hazır (`feedmemore discover --select`); bültene bağlama yapılmadı. Plan ve ölçümler: `discovery-yol-haritasi.md`.
 
 Skill'ler, MCP server'lar ve agent araçları gibi repo düzeyindeki keşifler haber değil, bu yüzden ana ranking'le yarışmaz; kendi lane'i ve kotası var.
 - **Yer:** Haftada bir, Cuma bülteninde 2–3 araçlık bölüm. Discovery işi yalnızca Cuma günü çalışır.
 - **Aday toplama (LLM'siz):** GitHub Search ve HN Show HN. Star velocity, GitHub'ın star history endpoint'inden geriye dönük okunur; günlük snapshot tutulmaz.
-- **Seçim:** Kısa liste tek LLM call'da README özetiyle, profil uyumu ve kullanılabilirliğe göre puanlanır; en iyi 2–3'ü kod seçer.
+- **Seçim:** Kısa liste tek LLM call'da README özetiyle, profil uyumu, kullanılabilirlik ve özgünlüğe göre puanlanır; en iyi 2–3'ü kod seçer. Okur tercihi `profile.md`'den ayrıdır (`config/discovery_profile.md`): iş profili araç zevkini kapsamıyor.
 - **Tekrar:** Bir kez gösterilen repo tekrar gösterilmez.
 - MCP Registry ilk sürümde yok (star bilgisi yok, çok gürültülü).
 
@@ -94,7 +94,9 @@ Durum: hepsi deploy edildi ve çalışıyor (10 Aralık); alarm e-postası abone
 | --- | --- |
 | `src/feedmemore/pipeline/ranking.py` | Ranking prompt'ları ve call'u |
 | `src/feedmemore/pipeline/summarize.py` | Summarization prompt'ları ve call'u |
-| `discovery.py` | Discovery lane (aday toplama hazır, seçim yapılacak) |
+| `discovery.py` | Discovery lane aday toplama |
+| `discovery_select.py` | Discovery lane LLM seçimi |
+| `config/discovery_profile.md` | Discovery'ye özel okur tercihi |
 | `config/discovery.yaml` | Discovery sorguları, velocity threshold'ları, kotalar |
 | `config/scoring.yaml` | Weight'ler, threshold, `max_items`, kotalar |
 | `config/profile.md` | Okur profili (ranking ve `odak=okur` summarization'a gider) |

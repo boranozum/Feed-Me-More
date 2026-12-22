@@ -71,3 +71,10 @@ show_hn:
   min_points: 20
   window_days: 8           # Cuma'dan Cuma'ya, bir gün pay ile
   min_velocity: 50
+
+# LLM seçimi (discovery_select.py). Okur tercihi: config/discovery_profile.md.
+selection:
+  weights: {profil_uyumu: 2, kullanilabilirlik: 1, ozgunluk: 1}
+  minimums: {profil_uyumu: 2, kullanilabilirlik: 2}
+  max_tools: 3
+  max_per_group: 1

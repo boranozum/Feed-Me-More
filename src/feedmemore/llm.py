@@ -11,6 +11,8 @@ from typing import Any, Protocol
 log = logging.getLogger(__name__)
 
 _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+# İlk seçenek string'leri olduğu gibi tüketir; yalnızca string dışındaki virgül yakalanır.
+_TRAILING_COMMA_RE = re.compile(r'("(?:\\.|[^"\\])*")|,(?=\s*[}\]])')
 
 
 class LLMClient(Protocol):
@@ -18,7 +20,8 @@ class LLMClient(Protocol):
 
 
 def parse_json(text: str) -> Any:
-    """Modelin çıktısından JSON'u çıkarır (code fence'leri ve baştaki/sondaki metni tolere eder)."""
+    """Modelin çıktısından JSON'u çıkarır (code fence, baştaki/sondaki metin ve
+    kapanıştan önceki fazladan virgül tolere edilir)."""
     cleaned = _FENCE_RE.sub("", text.strip())
     try:
         return json.loads(cleaned)
@@ -27,7 +30,11 @@ def parse_json(text: str) -> Any:
         end = max(cleaned.rfind("}"), cleaned.rfind("]"))
         if start == -1 or end <= start:
             raise
-        return json.loads(cleaned[start : end + 1])
+        body = cleaned[start : end + 1]
+        try:
+            return json.loads(body)
+        except json.JSONDecodeError:  # Haiku uzun çıktılarda ara sıra sonda virgül bırakıyor
+            return json.loads(_TRAILING_COMMA_RE.sub(lambda m: m[1] or "", body))
 
 
 @dataclass
@@ -39,9 +46,15 @@ class Usage:
 class BedrockClient:
     def __init__(self, model_id: str, region: str, client=None):
         import boto3
+        from botocore.config import Config
 
         self.model_id = model_id
-        self.client = client or boto3.client("bedrock-runtime", region_name=region)
+        self.client = client or boto3.client(
+            "bedrock-runtime",
+            region_name=region,
+            # Varsayılan 60 sn; discovery seçiminin uzun çıktısı buna takılıp baştan denenebilir.
+            config=Config(read_timeout=240),
+        )
         self.usage = Usage()
 
     def complete_json(self, system: str, user: str, max_tokens: int = 4096) -> Any:
