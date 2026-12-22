@@ -52,8 +52,9 @@ class BedrockClient:
         self.client = client or boto3.client(
             "bedrock-runtime",
             region_name=region,
-            # Varsayılan 60 sn; discovery seçiminin uzun çıktısı buna takılıp baştan denenebilir.
-            config=Config(read_timeout=240),
+            # En uzun call (discovery seçimi) ~40 sn; varsayılan 60 sn'ye payı az. Deneme sayısı,
+            # takılan call'lar Lambda'nın 10 dakikasını aşmasın diye sınırlı.
+            config=Config(read_timeout=120, retries={"total_max_attempts": 3, "mode": "standard"}),
         )
         self.usage = Usage()
 

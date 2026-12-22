@@ -54,9 +54,13 @@ tutmuyor; kaynak kodu yerine yalnızca installer'a yönlendiriyor. Yalnızca yen
 bilinen olmak şüphe nedeni değildir. OKUR'un ilgisini çekmemesi de değildir; onu profil_uyumu \
 anlatır.
 - supheli_nedeni: tek cümle; yalnızca supheli true ise yaz.
+- abonelik_havuzu (bool): aracın ana işi, kullanıcının Claude, ChatGPT, Copilot gibi abonelik \
+planlarını ya da hesaplarını birleştirip kendi uygulamaları dışındaki araçlara kullandırmak mı? \
+Kullanıcının kendi API key'iyle çalışan ya da yalnızca kota gösteren araçlarda false.
 
 ## Metin (Türkçe)
-Yalnızca profil_uyumu >= 2, kullanilabilirlik >= 2 ve supheli false olan repo'lar için yaz; \
+Yalnızca profil_uyumu >= 2, kullanilabilirlik >= 2, supheli false ve abonelik_havuzu \
+false olan repo'lar için yaz; \
 diğerlerinde bu iki alanı hiç yazma.
 - ne_yapar: 1-2 cümle, somut: araç ne yapıyor, nasıl çalışıyor (CLI, skill, desktop uygulaması \
 ...), hangi platformda.
@@ -69,8 +73,9 @@ sıfatı kullanma. İngilizce teknik terimleri çevirme.
 ## Çıktı
 HER repo için bir kayıt, verilen id ile:
 {"araclar": [{"id": "r1", "profil_uyumu": 0, "kullanilabilirlik": 0, "ozgunluk": 0, \
-"supheli": false}, {"id": "r2", "profil_uyumu": 3, "kullanilabilirlik": 3, "ozgunluk": 2, \
-"supheli": false, "ne_yapar": "...", "neden_ilginc": "..."}]}"""
+"supheli": false, "abonelik_havuzu": false}, \
+{"id": "r2", "profil_uyumu": 3, "kullanilabilirlik": 3, "ozgunluk": 2, \
+"supheli": false, "abonelik_havuzu": false, "ne_yapar": "...", "neden_ilginc": "..."}]}"""
 
 
 @dataclass
@@ -81,11 +86,14 @@ class ToolScore:
     url: str
     group: str
     velocity: int
+    stars: int
+    created_at: str
     profil_uyumu: int = 0
     kullanilabilirlik: int = 0
     ozgunluk: int = 0
     supheli: bool = False
     supheli_nedeni: str | None = None
+    abonelik_havuzu: bool = False
     ne_yapar: str = ""
     neden_ilginc: str = ""
     total: float = 0.0
@@ -94,17 +102,31 @@ class ToolScore:
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
-    def to_item(self) -> BulletinItem:
+    def to_item(self, day: date) -> BulletinItem:
         return BulletinItem(
             title=self.repo.split("/")[1],
             url=self.url,
             ne_oldu=self.ne_yapar,
             neden_onemli=self.neden_ilginc,
+            meta=f"{format_age(self.created_at, day)} · {self.stars:,} star".replace(",", "."),
         )
 
 
+def format_age(created_at: str, day: date) -> str:
+    days = max((day - datetime.fromisoformat(created_at).date()).days, 0)
+    if days < 14:
+        return f"{days} günlük"
+    if days < 60:
+        return f"{days // 7} haftalık"
+    if days < 730:
+        return f"{days // 30} aylık"
+    return f"{days // 365} yıllık"
+
+
 # "%79 yakalar", "20x faster", "3 times faster": README'nin doğrulanmamış performans iddiaları.
-_CLAIM_RE = re.compile(r"%\s?\d|\d\s?%|\b\d+(?:[.,]\d+)?\s?(?:x|×|times)\b", re.IGNORECASE)
+_CLAIM_RE = re.compile(
+    r"%\s?\d|\d\s?%|\b\d+(?:[.,]\d+)?\s?(?:x|×|times)\b|\bfastest\b", re.IGNORECASE
+)
 
 
 def strip_claims(text: str) -> str:
@@ -146,7 +168,7 @@ def _parse(raw: Any, shortlist: list[RepoCandidate]) -> list[ToolScore]:
     by_id = {r.get("id"): r for r in reversed(rows) if isinstance(r, dict)}  # ilk kayıt geçerli
     tools = []
     for i, c in enumerate(shortlist, start=1):
-        t = ToolScore(c.repo, c.url, c.group, c.velocity or 0)
+        t = ToolScore(c.repo, c.url, c.group, c.velocity or 0, c.stars, c.created_at)
         r = by_id.get(f"r{i}")
         if r is None:
             t.eliminated_reason = "model döndürmedi"
@@ -155,6 +177,7 @@ def _parse(raw: Any, shortlist: list[RepoCandidate]) -> list[ToolScore]:
                 setattr(t, d, _score(r.get(d)))
             t.supheli = r.get("supheli") is not False  # eksik/bozuk değer güvenli tarafta
             t.supheli_nedeni = r.get("supheli_nedeni")
+            t.abonelik_havuzu = r.get("abonelik_havuzu") is not False
             t.ne_yapar = (r.get("ne_yapar") or "").strip()
             t.neden_ilginc = (r.get("neden_ilginc") or "").strip()
         tools.append(t)
@@ -170,6 +193,8 @@ def choose(tools: list[ToolScore], cfg: dict[str, Any]) -> list[ToolScore]:
         low = next((d for d, m in cfg["minimums"].items() if getattr(t, d) < m), None)
         if t.supheli:
             t.eliminated_reason = f"şüpheli: {t.supheli_nedeni or 'neden belirtilmedi'}"
+        elif t.abonelik_havuzu:  # sağlayıcı şartlarına uygunluğu belirsiz
+            t.eliminated_reason = "abonelik havuzu"
         elif low:
             t.eliminated_reason = f"{low} < {cfg['minimums'][low]}"
         elif not (t.ne_yapar and t.neden_ilginc):

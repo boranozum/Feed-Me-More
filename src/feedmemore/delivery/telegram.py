@@ -31,6 +31,21 @@ def _render_item(i: int, item: BulletinItem) -> str:
     return "\n".join(lines)
 
 
+def _render_tool(i: int, item: BulletinItem) -> str:
+    title = html.escape(item.title)
+    url = html.escape(item.url, quote=True)
+    head = f'<b>{i}. <a href="{url}">{title}</a></b>'
+    if item.meta:
+        head += f" · {html.escape(item.meta)}"
+    return "\n".join(
+        [
+            head,
+            html.escape(item.ne_oldu),
+            f"<i>Neden ilginç:</i> {html.escape(item.neden_onemli)}",
+        ]
+    )
+
+
 def render_sections(bulletin: Bulletin) -> list[str]:
     """Bülteni bölüm bloklarına ayırır. Mesaj bölme yalnızca blok sınırlarında yapılır."""
     blocks = [f"<b>☕ Feed Me More · {html.escape(bulletin.date)}</b>"]
@@ -39,7 +54,7 @@ def render_sections(bulletin: Bulletin) -> list[str]:
     blocks += [_render_item(i, item) for i, item in enumerate(bulletin.items, start=1)]
     if bulletin.tools:
         blocks.append("<b>🧰 Haftanın araçları</b>")
-        blocks += [_render_item(i, t) for i, t in enumerate(bulletin.tools, start=1)]
+        blocks += [_render_tool(i, t) for i, t in enumerate(bulletin.tools, start=1)]
     return blocks
 
 

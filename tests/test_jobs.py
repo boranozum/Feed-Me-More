@@ -2,13 +2,14 @@
 
 import dataclasses
 import json
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from feedmemore import jobs
+from feedmemore import discovery, jobs
 from feedmemore.config import DEFAULT_CONFIG_DIR, Settings
 from feedmemore.models import Article
 from feedmemore.sources import FetchResult
@@ -22,6 +23,11 @@ class FakeLLM:
 
     def complete_json(self, system, user, max_tokens=4096):
         self.calls.append(system[:30])
+        if "Haftanın araçları" in system:
+            score = {"profil_uyumu": 3, "kullanilabilirlik": 3, "ozgunluk": 2, "supheli": False}
+            score["abonelik_havuzu"] = False
+            text = {"ne_yapar": "Terminal aracı.", "neden_ilginc": "Hızlı."}
+            return {"araclar": [{"id": "r1", **score, **text}]}
         if "editörüsün" in system:
             return {
                 "olaylar": [
@@ -89,6 +95,8 @@ def settings(tmp_path, monkeypatch):
 
     monkeypatch.setattr(jobs, "fetch_all", fake_fetch)
     monkeypatch.setattr(jobs, "fetch_fulltext", lambda client, url: "Tam metin")
+    # NOW Cuma: discovery varsayılan olarak boş döner, gerçek API'ye gitmez
+    monkeypatch.setattr(discovery, "run_collect", lambda *a: discovery.DiscoveryResult())
     return Settings(
         local_db_path=str(tmp_path / "db.sqlite"),
         local_runs_dir=str(tmp_path / "runs"),
@@ -255,3 +263,84 @@ def test_sent_urls_are_deduped_next_day_with_raw_feed_urls(settings, monkeypatch
     # ertesi gün aynı ham URL'ler: gönderilen iki Django makalesi elenir, yalnızca oyun kalır
     next_day = jobs.run_daily(settings, now=NOW + timedelta(days=1), llm=FakeLLM())
     assert next_day["candidates"] == 1
+
+
+class RecordingTelegram(AlertTelegram):
+    def __init__(self, token):
+        super().__init__(token)
+
+
+def fake_collect(shown, cfg, day, token):
+    c = discovery.RepoCandidate(
+        repo="o/tool",
+        url="https://github.com/o/tool",
+        group="g",
+        description="",
+        topics=[],
+        stars=2780,
+        created_at="2026-11-20T00:00:00Z",
+        license="MIT",
+        velocity=500,
+    )
+    return discovery.DiscoveryResult([] if c.repo in shown else [c])
+
+
+@pytest.fixture
+def real_run(settings, monkeypatch):
+    RecordingTelegram.sent = []
+    monkeypatch.setattr(jobs, "TelegramClient", RecordingTelegram)
+    return dataclasses.replace(settings, dry_run=False)
+
+
+def test_friday_bulletin_has_tools_once(real_run, tmp_path, monkeypatch):
+    monkeypatch.setattr(discovery, "run_collect", fake_collect)
+    result = jobs.run_daily(real_run, now=NOW, llm=FakeLLM())
+    assert (result["tools"], result["discovery_error"]) == (1, None)
+    [(_, chat, text)] = RecordingTelegram.sent
+    assert chat == "1"
+    assert text.index("Django 6.1 çıktı") < text.index("Haftanın araçları") < text.index("tool</a>")
+    assert "3 haftalık · 2.780 star" in text
+    for name in ["discovery_candidates.json", "discovery_ranking.json"]:
+        assert (tmp_path / "runs" / "2026-12-11" / name).exists()
+
+    # gösterilen repo sonraki Cuma tekrar önerilmez; bölüm hiç çıkmaz
+    RecordingTelegram.sent = []
+    assert jobs.run_daily(real_run, now=NOW + timedelta(days=7), llm=FakeLLM())["tools"] == 0
+    assert "Haftanın araçları" not in RecordingTelegram.sent[0][2]
+
+
+def test_discovery_does_not_run_on_other_days(real_run, monkeypatch):
+    def fail(*a):
+        raise AssertionError("discovery Cuma dışında çalışmamalı")
+
+    monkeypatch.setattr(discovery, "run_collect", fail)
+    result = jobs.run_daily(real_run, now=NOW + timedelta(days=1), llm=FakeLLM())
+    assert (result["tools"], result["discovery_error"]) == (0, None)
+
+
+def test_dry_run_does_not_mark_tools_shown(settings, monkeypatch):
+    monkeypatch.setattr(discovery, "run_collect", fake_collect)
+    for _ in range(2):
+        assert jobs.run_daily(settings, now=NOW, llm=FakeLLM())["tools"] == 1
+
+
+def _broken(*a):
+    raise RuntimeError("GitHub <çöktü>")
+
+
+def _stuck(*a):
+    threading.Event().wait(5)
+
+
+@pytest.mark.parametrize(("collect", "error"), [(_broken, "çöktü"), (_stuck, "TimeoutError")])
+def test_discovery_failure_does_not_block_news(real_run, monkeypatch, collect, error):
+    monkeypatch.setattr(discovery, "run_collect", collect)
+    monkeypatch.setattr(jobs, "DISCOVERY_TIMEOUT", 0.05)
+    result = jobs.run_daily(real_run, now=NOW, llm=FakeLLM())
+    assert result["sent_items"] == 1
+    assert error in result["discovery_error"]
+    news, alert = RecordingTelegram.sent
+    assert news[1] == "1" and "Django 6.1 çıktı" in news[2]
+    assert alert[1] == "2" and "<code>discovery</code>" in alert[2]
+    # gün başarılı sayılır: healthcheck uyarmaz, retry bülteni ikinci kez göndermez
+    assert jobs.run_healthcheck(real_run, now=NOW)["ok"] is True

@@ -18,8 +18,7 @@ def test_local_store_roundtrip(tmp_path):
         assert q.known_urls(["https://a", "https://c"]) == {"https://a"}
         assert [s["id"] for s in q.recent_stories()] == ["s1"]
         assert q.run_status("2026-12-08", "daily") == "success"
-        assert q.was_repo_shown("o/r")
-        assert not q.was_repo_shown("o/other")
+        assert q.shown_repos() == {"o/r"}
     store.save_artifact("2026-12-08", "x.json", "{}")
     assert (tmp_path / "runs" / "2026-12-08" / "x.json").exists()
 

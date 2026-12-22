@@ -3,7 +3,7 @@
 Tasarım: docs/discovery-yol-haritasi.md. Yalnızca Cuma günü çalışır.
 - `collect_candidates` (LLM'siz): GitHub Search + HN Show HN → ucuz eleme → star velocity →
   grup kotasıyla kısa liste → README. `feedmemore discover` ile tek başına çalıştırılabilir.
-- `weekly_tools`: kısa listeden tek LLM call ile 2-3 araç. Henüz implemente edilmedi.
+- Seçim: `discovery_select.py`. Bültene bağlayan kod: `jobs._weekly_tools`.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from typing import Any
 
 import httpx
 
-from feedmemore.models import BulletinItem
 from feedmemore.sources import USER_AGENT
 from feedmemore.sources.github import (
     GitHubClient,
@@ -27,7 +26,6 @@ from feedmemore.sources.github import (
     repo_from_url,
     stars_in_window,
 )
-from feedmemore.store.db import Queries
 
 log = logging.getLogger(__name__)
 
@@ -287,7 +285,7 @@ def collect_candidates(
 
 
 def run_collect(
-    q: Queries, cfg: dict[str, Any], day: date, github_token: str | None
+    shown: set[str], cfg: dict[str, Any], day: date, github_token: str | None
 ) -> DiscoveryResult:
     """`collect_candidates`i gerçek client'larla çalıştırır."""
     if not github_token:
@@ -296,11 +294,4 @@ def run_collect(
         GitHubClient(github_token) as gh,
         httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT}) as hn,
     ):
-        return collect_candidates(gh, hn, cfg, day, q.was_repo_shown)
-
-
-def weekly_tools(q: Queries, day: str) -> list[BulletinItem]:
-    """Cuma bülteni için 2-3 araç seçer."""
-    # TODO (Faz 2-3): run_collect kısa listesi → tek LLM call → seçim (kod)
-    log.info("discovery.weekly_tools henüz implemente edilmedi")
-    return []
+        return collect_candidates(gh, hn, cfg, day, shown.__contains__)

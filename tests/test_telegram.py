@@ -17,6 +17,16 @@ def test_render_escapes_html():
     assert 'href="https://x.com/1?a=1&amp;b=2"' in blocks[1]
 
 
+def test_tools_section_has_its_own_label_and_meta():
+    tool = item(1)
+    tool.meta = "3 haftalık · 2.780 star"
+    blocks = render_sections(Bulletin(date="25.12.2026", items=[item(2)], tools=[tool]))
+    assert "Neden önemli" in blocks[1]
+    assert blocks[2] == "<b>🧰 Haftanın araçları</b>"
+    assert "&lt;script&gt;</a></b> · 3 haftalık · 2.780 star\n" in blocks[3]
+    assert "Neden ilginç" in blocks[3] and "Neden önemli" not in blocks[3]
+
+
 def test_empty_day_message():
     blocks = render_sections(Bulletin(date="08.12.2026"))
     assert "Sakin bir gün" in blocks[1]
