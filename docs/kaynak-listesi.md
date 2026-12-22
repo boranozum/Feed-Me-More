@@ -45,7 +45,7 @@ Source'ların kesin tanımı `config/sources.yaml`'dadır; bu doküman seçim ge
 | `cloud_infra` | Docker blog (`docker-blog`) | RSS | text | Compose ve engine değişiklikleri | Kapalı: User-Agent'tan bağımsız olarak httpx'e 403; muhtemelen TLS fingerprinting. `curl_cffi` gibi ek bir HTTP kütüphanesi, günde 5 haberle sınırlı tek bir feed için değmez |
 | `cloud_infra` | Cloudflare blog | RSS | text | Altyapı, outage post-mortem'leri | Açık |
 | `security` | OSV API (stack watcher) | API | text | `requirements.txt` ile eşleştirme; LLM'siz, eşleşme → kişisel etki 3 | Uygulanmadı |
-| `security` | BleepingComputer (`bleepingcomputer`) | RSS | text | Breach ve vulnerability haberleri. `max_items_per_day: 10`; 5 civarına düşürmek ya da `security` kotasını 3'e çıkarmak açık karar | Açık |
+| `security` | BleepingComputer (`bleepingcomputer`) | RSS | text | Breach ve vulnerability haberleri. `max_items_per_day: 10`; limit yerine `security` kotası 3'e çıkarıldı | Açık |
 | `open_source` | LWN | RSS | signal | Bir haftalık paywall → signal | Açık |
 | `self_hosting` | selfh.st (Self-Host Weekly) | RSS | text | Haftalık; sponsorlu bölümler var | Açık |
 | `self_hosting` | r/selfhosted (`r-selfhosted`) | RSS | signal | Community signal | Kapalı: Reddit auth olmadan 429 dönüyor. Gerekirse Reddit OAuth API |
