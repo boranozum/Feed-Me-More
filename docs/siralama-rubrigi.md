@@ -152,6 +152,17 @@ Bülten seçimi: score'a göre sırala → `alt_konu` başına en fazla `per_cat
 
 Tek günde beş koşu küçük bir örneklem; erken sayılar olarak değerlendirilmeli. Haiku 5.5'e geçince threshold'a güvenmeden önce ölçüm tekrarlanmalı; score'lar modelle kayabilir.
 
+## Atlanan adaylar
+Model, adayların çoğunu hiçbir olaya almaz ve bunlar puanlanmaz. Çoğu konu dışıdır, ama 20–21 Aralık'ta Anthropic'e yönelik geliştirici tepkisi de (HN puanı 2.171'e kadar) böyle atlandı. Şirket adı OpenAI yapılınca sonuç aynıydı (iki günde de 0/5), yani şirkete özel bir kayırma görülmedi. 15–22 Aralık verisiyle denenenler:
+
+| Deneme | Sonuç |
+| --- | --- |
+| Ana prompt'a "300+ puanlıları atlama" / "topluluk tepkisi de olaydır" kuralı | Haberi yakaladı ama diğer puanları da değiştirdi: 21 Aralık'ta Keycloak açığı eşiğin altına indi. Seçim örtüşmesi eski prompt'la 0.56, eski prompt'un kendisiyle 0.77. |
+| Atlanan popüler adaylar için ayrı LLM call | Diğer puanlar sabit kaldı ama tepki haberi en çok 9 aldı (threshold 11); LLM bütçesini de aşıyor. |
+| LLM'siz "HN'de çok konuşulanlar" bölümü | **Seçildi.** Rubric "herkes bunu konuşuyor" bilgisini ölçmüyor; bölüm bunu puana karıştırmadan gösterir. |
+
+Atlanan adayların tamamı `ranking_raw.json` → `_dogrulama.atlanan` altında; 500 ve üstü puanlılar log'a da yazılır.
+
 ## Açık noktalar
 - Threshold, `per_category_quota` ve `hype_quota`: 4–5 günlük dry run verisiyle tune'lanacak.
 - `kisisel_etki` koşular arası uyumu hâlâ 9/11.

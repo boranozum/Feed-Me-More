@@ -87,6 +87,7 @@ Durum: hepsi deploy edildi ve çalışıyor (10 Aralık); alarm e-postası abone
 - Tüm adaylar tek LLM call'unda cluster'lanır ve puanlanır.
 - Model yalnızca boyut score'larını ve tag'leri üretir; toplamı, elemeleri, threshold'u ve kotaları kod hesaplar. Weight'ler config'te.
 - Full-text yalnızca seçilenler için çekilir.
+- **"HN'de çok konuşulanlar" LLM'siz:** ranking'in hiçbir olaya almadığı adaylardan HN puanı 1.000 ve üstü olanlar (en fazla 3) bültene başlık + link olarak girer (`scoring.yaml` → `popular_omitted`). Gösterilen URL gönderilmiş sayılır. Gerekçe: `siralama-rubrigi.md` → Atlanan adaylar.
 - LLM call bütçesi: günde 2 + haftada 1 (discovery). Bu yüzden self-consistency ranking (birden fazla ranking call'u, median) seçilmedi.
 - Maliyet kullanıcı sayısından bağımsız.
 

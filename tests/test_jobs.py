@@ -344,3 +344,26 @@ def test_discovery_failure_does_not_block_news(real_run, monkeypatch, collect, e
     assert alert[1] == "2" and "<code>discovery</code>" in alert[2]
     # gün başarılı sayılır: healthcheck uyarmaz, retry bülteni ikinci kez göndermez
     assert jobs.run_healthcheck(real_run, now=NOW)["ok"] is True
+
+
+def test_popular_omitted_is_shown_once_and_dry_run_does_not_mark_it(
+    settings, real_run, monkeypatch
+):
+    def fetch(sources):
+        rows = [
+            ("verge", "Django 6.1 is here", "https://theverge.com/django", None),
+            ("verge", "Django 6.1 out", "https://theverge.com/django2", None),
+            ("verge", "New console game", "https://theverge.com/game", None),
+            ("hn", "Goodbye, BigCo", "https://www.example.com/goodbye/", 2171),
+        ]
+        arts = [
+            Article(f"a{i}", src, title, url, published_at=NOW, community_score=score)
+            for i, (src, title, url, score) in enumerate(rows, start=1)
+        ]
+        return FetchResult(articles=arts, per_source={})
+
+    monkeypatch.setattr(jobs, "fetch_all", fetch)
+    assert jobs.run_daily(settings, now=NOW, llm=FakeLLM())["popular"] == 1  # dry run
+    assert jobs.run_daily(real_run, now=NOW, llm=FakeLLM())["popular"] == 1
+    assert "Goodbye, BigCo</a> · 2171 puan" in RecordingTelegram.sent[0][2]
+    assert jobs.run_daily(real_run, now=NOW + timedelta(days=1), llm=FakeLLM())["popular"] == 0

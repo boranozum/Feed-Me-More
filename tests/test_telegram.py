@@ -79,3 +79,11 @@ def test_send_photo_posts_multipart_and_trims_caption():
     assert seen["path"] == "/botTOKEN/sendPhoto"
     assert b'name="photo"; filename="feedmemore.png"' in seen["body"]
     assert ("x" * (CAPTION_LIMIT - 1) + "…").encode() in seen["body"]
+
+
+def test_popular_section_escapes_and_follows_news():
+    popular = [{"baslik": "A <b> & co", "url": "https://x/?a=1&b=2", "community_score": 2171}]
+    blocks = render_sections(Bulletin(date="20.12.2026", items=[item(1)], popular=popular))
+    assert "çok konuşulanlar" in blocks[-1]
+    assert "A &lt;b&gt; &amp; co</a> · 2171 puan" in blocks[-1]
+    assert 'href="https://x/?a=1&amp;b=2"' in blocks[-1]

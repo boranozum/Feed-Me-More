@@ -46,12 +46,24 @@ def _render_tool(i: int, item: BulletinItem) -> str:
     )
 
 
+def _render_popular(articles: list[dict]) -> str:
+    lines = ["<b>💬 HN'de çok konuşulanlar</b>", "<i>Puanlanmadı, özetlenmedi; yalnızca ilgi.</i>"]
+    for a in articles:
+        url = html.escape(a["url"], quote=True)
+        lines.append(
+            f'• <a href="{url}">{html.escape(a["baslik"])}</a> · {a["community_score"]} puan'
+        )
+    return "\n".join(lines)
+
+
 def render_sections(bulletin: Bulletin) -> list[str]:
     """Bülteni bölüm bloklarına ayırır. Mesaj bölme yalnızca blok sınırlarında yapılır."""
     blocks = [f"<b>☕ Feed Me More · {html.escape(bulletin.date)}</b>"]
     if not bulletin.items and not bulletin.tools:
         blocks.append("Bugün eşiği geçen haber çıkmadı. Sakin bir gün.")
     blocks += [_render_item(i, item) for i, item in enumerate(bulletin.items, start=1)]
+    if bulletin.popular:
+        blocks.append(_render_popular(bulletin.popular))
     if bulletin.tools:
         blocks.append("<b>🧰 Haftanın araçları</b>")
         blocks += [_render_tool(i, t) for i, t in enumerate(bulletin.tools, start=1)]
