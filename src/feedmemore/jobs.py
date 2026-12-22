@@ -147,7 +147,6 @@ def run_daily(
             store.save_artifact(day, "summary.json", _dump(raw_summary))
             log.info("summarize: %d/%d haber bültende", len(items), len(selected))
 
-        discovery.collect_daily(q, day, secrets.github_token)
         tools = (
             discovery.weekly_tools(q, day) if now.weekday() == settings.discovery_weekday else []
         )
@@ -186,6 +185,29 @@ def run_daily(
         q.record_run(day, "daily", "success", summary)
         log.info("daily bitti: %s", json.dumps(summary, ensure_ascii=False, default=str))
     return summary
+
+
+def run_discover(settings: Settings, now: datetime | None = None) -> dict:
+    """Discovery adaylarını toplar ve artifact'i yazar; LLM, Telegram ve state yazımı yok."""
+    today = (now or datetime.now(ZoneInfo(settings.timezone))).date()
+    store = open_store(settings)
+    with store.session(write=False) as q:
+        result = discovery.run_collect(
+            q,
+            AppConfig(settings.config_dir).discovery,
+            today,
+            load_secrets(settings).github_token,
+        )
+    store.save_artifact(today.isoformat(), "discovery_candidates.json", _dump(result.to_dict()))
+    return {
+        "day": today.isoformat(),
+        "candidates": len(result.candidates),
+        "errors": result.errors,
+        "shortlist": [
+            f"{c.group} | {c.repo} | +{c.velocity} ({c.stars}) | {c.description[:100]}"
+            for c in result.shortlist
+        ],
+    }
 
 
 def run_healthcheck(settings: Settings, now: datetime | None = None) -> dict:

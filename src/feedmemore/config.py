@@ -108,6 +108,10 @@ class AppConfig:
         return self._yaml("scoring.yaml")
 
     @cached_property
+    def discovery(self) -> dict[str, Any]:
+        return self._yaml("discovery.yaml")
+
+    @cached_property
     def profile(self) -> str:
         return (self.config_dir / "profile.md").read_text(encoding="utf-8")
 

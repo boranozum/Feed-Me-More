@@ -37,6 +37,7 @@ pip install -e ".[dev]"
 pytest
 
 cp .env.example .env   # Telegram bilgileri; FMM_DRY_RUN=true iken mesaj gönderilmez
+feedmemore discover                # discovery adayları (LLM ve Telegram yok; GITHUB_TOKEN gerekir)
 feedmemore check-sources --all     # feed'leri doğrula (verified: false olanlar dahil)
 feedmemore run-daily --dry-run     # data/runs/<gün>/ altında candidates, ranking, message.html
 ```
@@ -93,6 +94,6 @@ Bedrock çağrısı için lokal AWS kimlik bilgileri ve Claude Haiku 5.5 model e
 - [x] Store: lokal SQLite ve S3 (conditional write), run arşivi
 - [x] AWS stack, CI/CD
 - [ ] Source URL'lerinin doğrulanması (`check-sources --all`) ve açılması
-- [ ] Discovery lane (GitHub Search, MCP Registry, Show HN, star velocity)
+- [ ] Discovery lane: aday toplama hazır (`feedmemore discover`), LLM seçimi ve bültene bağlama kaldı (`docs/discovery-yol-haritasi.md`)
 - [ ] OSV stack watcher
 - [ ] İlk günlerin verisiyle threshold ve kota tune'lama

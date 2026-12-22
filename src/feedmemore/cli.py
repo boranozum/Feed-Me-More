@@ -1,4 +1,4 @@
-"""CLI: `feedmemore run-daily`, `feedmemore healthcheck`.
+"""CLI: `feedmemore run-daily`, `feedmemore healthcheck`, `feedmemore discover`.
 
 Lambda handler'ı ve lokal/home lab çalıştırma aynı fonksiyonları kullanır.
 """
@@ -13,7 +13,7 @@ import os
 import sys
 
 from feedmemore.config import AppConfig, Settings
-from feedmemore.jobs import notify_failure, run_daily, run_healthcheck
+from feedmemore.jobs import notify_failure, run_daily, run_discover, run_healthcheck
 from feedmemore.sources import check_sources
 
 # httpx her isteği INFO'da tam URL ile log'lar; Telegram bot token'ı URL'de olduğu için
@@ -65,7 +65,7 @@ def run_job(job: str, settings: Settings) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="feedmemore")
-    parser.add_argument("job", choices=sorted([*JOBS, "check-sources"]))
+    parser.add_argument("job", choices=sorted([*JOBS, "check-sources", "discover"]))
     parser.add_argument("--dry-run", action="store_true", help="Telegram'a gönderme")
     parser.add_argument(
         "--all", action="store_true", help="check-sources: enabled olmayanları da kontrol et"
@@ -79,6 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         cfg = AppConfig(settings.config_dir)
         report = check_sources(cfg.all_sources if args.all else cfg.sources)
         print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+    if args.job == "discover":
+        print(json.dumps(run_discover(settings), ensure_ascii=False, indent=2))
         return 0
     if args.dry_run:
         settings = dataclasses.replace(settings, dry_run=True)

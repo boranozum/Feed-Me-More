@@ -13,13 +13,13 @@ def test_local_store_roundtrip(tmp_path):
         q.mark_urls_sent(["https://a", "https://b"])
         q.upsert_story("s1", "Django 6.1", "dev_tools")
         q.record_run("2026-12-08", "daily", "success", {"n": 1})
-        q.record_star_snapshot("o/r", "2026-12-01", 100)
-        q.record_star_snapshot("o/r", "2026-12-08", 350)
+        q.mark_repo_shown("o/r")
     with store.session(write=False) as q:
         assert q.known_urls(["https://a", "https://c"]) == {"https://a"}
         assert [s["id"] for s in q.recent_stories()] == ["s1"]
         assert q.run_status("2026-12-08", "daily") == "success"
-        assert q.star_delta("o/r", "2026-12-08") == 250
+        assert q.was_repo_shown("o/r")
+        assert not q.was_repo_shown("o/other")
     store.save_artifact("2026-12-08", "x.json", "{}")
     assert (tmp_path / "runs" / "2026-12-08" / "x.json").exists()
 
