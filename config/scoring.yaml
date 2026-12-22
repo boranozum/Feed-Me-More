@@ -26,3 +26,9 @@ per_category_quota: 2  # alt_konu başına bülten başına en fazla
 category_quota_overrides:  # alt_konu bazında istisna; burada olmayanlar per_category_quota'yı kullanır
   security: 3          # 2026-12-22: kota 2 iken 8 günün 4'ünde threshold üstü açıklar kesildi
 hype_quota: null       # null = kota yok; tune edilecek
+
+# Bültenin "HN'de çok konuşulanlar" bölümü: ranking'in hiçbir olaya almadığı adaylardan
+# community_score'u en yüksek olanlar; LLM'siz, yalnızca başlık + link. null = bölüm yok.
+popular_omitted:
+  min_score: 1000
+  max_items: 3

@@ -1,5 +1,5 @@
 from feedmemore.models import Article
-from feedmemore.pipeline.ranking import rank, sanitize_clusters
+from feedmemore.pipeline.ranking import popular_omitted, rank, sanitize_clusters
 from feedmemore.sources.rss import apply_title_prefix
 
 
@@ -78,3 +78,27 @@ def test_title_prefix():
     assert apply_title_prefix("v2.1.340", src) == "Claude Code v2.1.340"
     assert apply_title_prefix("Claude Code v2.1.340", src) == "Claude Code v2.1.340"
     assert apply_title_prefix("v2.1.340", {}) == "v2.1.340"
+
+
+def test_omitted_candidates_are_recorded_and_popular_ones_logged(caplog):
+    arts = [
+        Article("a1", "hn", "Alınan", "https://x/1", community_score=900),
+        Article("a2", "verge", "Puansız", "https://x/2"),
+        Article("a3", "hn", "Az puanlı", "https://x/3", community_score=120),
+        Article("a4", "hn", "Çok konuşulan", "https://x/4", community_score=2171),
+    ]
+    with caplog.at_level("INFO"):
+        _, raw = rank(FakeLLM([_olay("A", ["a1"])]), arts, "", TAX, [])
+    assert [a["id"] for a in raw["_dogrulama"]["atlanan"]] == ["a4", "a3", "a2"]
+    assert "3/4 aday" in caplog.text
+    assert "2171 Çok konuşulan" in caplog.text
+    assert "Az puanlı" not in caplog.text
+
+
+def test_popular_omitted_applies_threshold_and_limit():
+    omitted = [{"id": f"a{s}", "community_score": s} for s in (2000, 1500, 1000, 999)]
+    omitted.append({"id": "x", "community_score": None})
+    top = popular_omitted(omitted, {"min_score": 1000, "max_items": 2})
+    assert [a["community_score"] for a in top] == [2000, 1500]
+    assert len(popular_omitted(omitted, {"min_score": 1000, "max_items": 9})) == 3
+    assert popular_omitted(omitted, None) == []

@@ -89,3 +89,4 @@ class Bulletin:
     date: str
     items: list[BulletinItem] = field(default_factory=list)
     tools: list[BulletinItem] = field(default_factory=list)  # Cuma: haftanın araçları
+    popular: list[dict] = field(default_factory=list)  # HN'de çok konuşulan, puanlanmamış

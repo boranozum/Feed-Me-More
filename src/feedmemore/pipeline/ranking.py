@@ -155,6 +155,39 @@ def sanitize_clusters(events: list[ScoredEvent], known_ids: set[str]) -> list[st
     return ihlaller
 
 
+# Atlanan adaylar içinde bu community_score ve üstü log'a başlığıyla yazılır.
+ATLANAN_LOG_MIN_SCORE = 500
+
+
+def omitted_candidates(events: list[ScoredEvent], articles: list[Article]) -> list[dict]:
+    """Modelin hiçbir olaya koymadığı adaylar, community_score'a göre azalan.
+
+    Konu dışı içeriği atlamak modelin görevi; ama puanlanmayan aday ranking.json'da da
+    görünmediği için yanlış atlamalar başka türlü fark edilmiyor.
+    """
+    used = {aid for e in events for aid in e.article_ids}
+    omitted = [a for a in articles if a.id not in used]
+    omitted.sort(key=lambda a: -(a.community_score or 0))
+    return [
+        {
+            "id": a.id,
+            "source": a.source_id,
+            "baslik": a.title,
+            "url": a.url,
+            "community_score": a.community_score,
+        }
+        for a in omitted
+    ]
+
+
+def popular_omitted(omitted: list[dict], cfg: dict[str, Any] | None) -> list[dict]:
+    """Bültenin "HN'de çok konuşulanlar" bölümü: atlananların en popülerleri (LLM yok)."""
+    if not cfg:
+        return []
+    popular = [a for a in omitted if (a["community_score"] or 0) >= cfg["min_score"]]
+    return popular[: cfg["max_items"]]
+
+
 def rank(
     llm: LLMClient,
     articles: list[Article],
@@ -179,5 +212,14 @@ def rank(
     ihlaller = sanitize_clusters(events, {a.id for a in articles})
     if ihlaller:
         log.warning("ranking clustering ihlali: %d (ranking_raw.json/_dogrulama)", len(ihlaller))
-    raw["_dogrulama"] = {"ihlaller": ihlaller}
+    atlanan = omitted_candidates(events, articles)
+    populer = [a for a in atlanan if (a["community_score"] or 0) >= ATLANAN_LOG_MIN_SCORE]
+    log.info(
+        "ranking: %d/%d aday hiçbir olaya alınmadı; community_score >= %d olanlar: %s",
+        len(atlanan),
+        len(articles),
+        ATLANAN_LOG_MIN_SCORE,
+        "; ".join(f"{a['community_score']} {a['baslik']}" for a in populer) or "-",
+    )
+    raw["_dogrulama"] = {"ihlaller": ihlaller, "atlanan": atlanan}
     return events, raw

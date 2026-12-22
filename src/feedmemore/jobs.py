@@ -26,7 +26,7 @@ from feedmemore.llm import BedrockClient, LLMClient
 from feedmemore.models import Article, Bulletin, ScoredEvent
 from feedmemore.pipeline.fulltext import fetch_fulltext
 from feedmemore.pipeline.prefilter import normalize_url, prefilter
-from feedmemore.pipeline.ranking import rank
+from feedmemore.pipeline.ranking import popular_omitted, rank
 from feedmemore.pipeline.scoring import score_and_select
 from feedmemore.pipeline.summarize import summarize
 from feedmemore.sources import USER_AGENT, fetch_all
@@ -98,11 +98,15 @@ def run_daily(
         log.info("prefilter: %d aday (%d URL daha önce gönderilmiş)", len(candidates), len(known))
 
         selected: list[ScoredEvent] = []
+        popular: list[dict] = []
         if candidates:
             events, raw_ranking = rank(
                 llm, candidates, cfg.profile, cfg.taxonomy, q.recent_stories()
             )
             store.save_artifact(day, "ranking_raw.json", _dump(raw_ranking))
+            popular = popular_omitted(
+                raw_ranking["_dogrulama"]["atlanan"], cfg.scoring.get("popular_omitted")
+            )
             selected, all_events = score_and_select(
                 events, articles, sources_by_id, cfg.scoring, cfg.edge_ids, set(cfg.category_ids)
             )
@@ -171,6 +175,7 @@ def run_daily(
             date=now.strftime("%d.%m.%Y"),
             items=items,
             tools=[t.to_item(now.date()) for t in tools],
+            popular=popular,
         )
         messages = split_messages(render_sections(bulletin))
         store.save_artifact(day, "message.html", render_preview_html(messages, bulletin.date))
@@ -190,6 +195,9 @@ def run_daily(
             q.mark_urls_sent(articles[a].url for a in e.article_ids if a in articles)
             q.upsert_story(e.devam_eden_hikaye or f"{day}-{e.title[:40]}", e.title, e.alt_konu)
 
+        # Yarın tekrar çıkmasınlar; ranking'e de bir daha aday olmazlar.
+        q.mark_urls_sent(a["url"] for a in popular)
+
         for t in tools:
             q.mark_repo_shown(t.repo)
 
@@ -200,6 +208,7 @@ def run_daily(
             "selected": len(selected),
             "sent_items": len(items),
             "tools": len(tools),
+            "popular": len(popular),
             "messages": len(messages),
             "dry_run": settings.dry_run,
             "llm_usage": vars(usage) if usage else None,
